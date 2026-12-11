@@ -1,0 +1,2045 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ApexX Trade — แพลตฟอร์มเทรดสินทรัพย์ดิจิทัลและตลาดโลก</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg-base: #0b0e11;
+      --bg-panel: #14181f;
+      --bg-elevated: #1c222b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background-color: var(--bg-base);
+      color: #eaecef;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Thai', sans-serif;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #0b0e11; }
+    ::-webkit-scrollbar-thumb { background: #2b3139; border-radius: 9999px; }
+
+    @keyframes flashGreen {
+      0% { background-color: rgba(14, 203, 129, 0.3); color: #0ecb81; }
+      100% { background-color: transparent; }
+    }
+    @keyframes flashRed {
+      0% { background-color: rgba(246, 70, 93, 0.3); color: #f6465d; }
+      100% { background-color: transparent; }
+    }
+    .flash-up { animation: flashGreen 0.7s ease-out; }
+    .flash-down { animation: flashRed 0.7s ease-out; }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.9); opacity: 0.8; }
+      70% { transform: scale(1.6); opacity: 0; }
+      100% { transform: scale(1.6); opacity: 0; }
+    }
+    .live-dot::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: #0ecb81;
+      animation: pulseRing 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+
+    @keyframes tickerScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .ticker-track {
+      display: flex;
+      width: max-content;
+      animation: tickerScroll 36s linear infinite;
+    }
+    .ticker-track:hover { animation-play-state: paused; }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-enter { animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    .glass-card {
+      background: linear-gradient(180deg, rgba(26, 32, 42, 0.92) 0%, rgba(16, 20, 27, 0.96) 100%);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 20px 45px -12px rgba(0, 0, 0, 0.75);
+    }
+    .app-surface-3d {
+      background: linear-gradient(180deg, rgba(27, 33, 44, 0.92) 0%, rgba(18, 22, 30, 0.98) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 24px -8px rgba(0, 0, 0, 0.7);
+    }
+    .app-well {
+      background: #090c10;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65);
+    }
+    .btn-3d-green {
+      background: linear-gradient(180deg, #17e094 0%, #0ecb81 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 8px 20px -6px rgba(14, 203, 129, 0.5);
+    }
+    .btn-3d-red {
+      background: linear-gradient(180deg, #ff5d73 0%, #f6465d 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 20px -6px rgba(246, 70, 93, 0.5);
+    }
+    .tactile {
+      transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+    .tactile:active { transform: scale(0.97); }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="min-h-screen bg-[#0b0e11] text-[#eaecef] selection:bg-[#0ecb81]/30">
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ==================== AUTH / LOGIN VIEW ==================== -->
+  <section id="auth-view" class="relative min-h-screen flex flex-col justify-between overflow-hidden bg-[#0b0e11]">
+    <canvas id="auth-bg-canvas" class="absolute inset-0 w-full h-full pointer-events-none opacity-60"></canvas>
+    <div class="absolute inset-0 bg-gradient-to-b from-[#0b0e11]/40 via-[#0b0e11]/65 to-[#0b0e11] pointer-events-none"></div>
+
+    <div class="relative z-10 border-b border-slate-800/70 bg-[#14181f]/80 backdrop-blur-md overflow-hidden py-2">
+      <div id="auth-ticker" class="ticker-track text-xs font-medium tabular-nums"></div>
+    </div>
+
+    <div class="relative z-10 flex-1 flex items-center justify-center px-4 py-8">
+      <div class="w-full max-w-5xl grid lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-6 space-y-6 text-center lg:text-left">
+          <div class="inline-flex items-center gap-3 px-3.5 py-1.5 rounded-full bg-[#0ecb81]/10 border border-[#0ecb81]/25 text-[#0ecb81] text-xs font-medium">
+            <span class="relative w-2 h-2 rounded-full bg-[#0ecb81] live-dot"></span>
+            ตลาดเปิดทำการ • ราคาวิ่งเรียลไทม์ 24 ชั่วโมง
+          </div>
+
+          <div class="flex items-center justify-center lg:justify-start gap-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0ecb81] to-cyan-500 p-0.5 shadow-lg shadow-[#0ecb81]/20">
+              <div class="w-full h-full bg-[#0b0e11] rounded-[14px] flex items-center justify-center">
+                <svg class="w-7 h-7" viewBox="0 0 32 32" fill="none">
+                  <path d="M5 22L12.5 13L18 17.5L27 7" stroke="#0ecb81" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M21 7H27V13" stroke="#22d3ee" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+            </div>
+            <div>
+              <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-white">Apex<span class="text-[#0ecb81]">X</span> Trade</h1>
+              <p class="text-xs text-slate-400 tracking-wider uppercase">Mobile-First Global Terminal</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 pt-1" id="auth-logo-pills"></div>
+          <div class="grid grid-cols-3 gap-2 pt-2 max-w-md mx-auto lg:mx-0 text-[11px] text-slate-400">
+            <div class="p-2.5 rounded-xl bg-[#14181f]/80 border border-white/[0.06] flex items-center gap-2"><i data-lucide="shield-check" class="w-4 h-4 text-[#0ecb81] flex-shrink-0"></i><span>ISO 27001</span></div>
+            <div class="p-2.5 rounded-xl bg-[#14181f]/80 border border-white/[0.06] flex items-center gap-2"><i data-lucide="lock" class="w-4 h-4 text-cyan-400 flex-shrink-0"></i><span>256-Bit SSL</span></div>
+            <div class="p-2.5 rounded-xl bg-[#14181f]/80 border border-white/[0.06] flex items-center gap-2"><i data-lucide="database" class="w-4 h-4 text-amber-400 flex-shrink-0"></i><span>98% Cold Vault</span></div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6">
+          <div class="glass-card rounded-2xl p-6 sm:p-8 shadow-2xl shadow-black/60 max-w-md mx-auto">
+            <div class="grid grid-cols-2 p-1 rounded-xl bg-[#0b0e11] border border-slate-800/80 mb-6">
+              <button type="button" id="tab-login" class="py-2.5 text-sm font-semibold rounded-lg transition-all bg-[#1c222b] text-white shadow">เข้าสู่ระบบ</button>
+              <button type="button" id="tab-register" class="py-2.5 text-sm font-semibold rounded-lg transition-all text-slate-400 hover:text-slate-200">สมัครสมาชิก</button>
+            </div>
+
+            <form id="auth-form" class="space-y-4">
+              <div id="register-name-wrap" class="hidden">
+                <label class="block text-xs font-medium text-slate-400 mb-1.5">ชื่อผู้ใช้งาน</label>
+                <input id="auth-name" type="text" placeholder="กรอกชื่อ-นามสกุล" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0e11] border border-slate-700/80 text-sm text-white focus:outline-none focus:border-[#0ecb81]" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1.5">อีเมล (Email)</label>
+                <input id="auth-email" type="email" value="trader@apexx.io" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0e11] border border-slate-700/80 text-sm text-white focus:outline-none focus:border-[#0ecb81]" />
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="block text-xs font-medium text-slate-400">รหัสผ่าน (Password)</label>
+                  <span class="text-[11px] text-[#0ecb81]">เข้ารหัส 256-Bit SSL</span>
+                </div>
+                <div class="relative">
+                  <input id="auth-password" type="password" value="ApexX@2026" required class="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-[#0b0e11] border border-slate-700/80 text-sm text-white focus:outline-none focus:border-[#0ecb81]" />
+                  <button type="button" id="toggle-pw" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200">
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+
+              <button type="submit" id="auth-submit-btn" class="w-full py-3 rounded-xl bg-[#0ecb81] hover:bg-[#14e092] text-[#0b0e11] font-bold text-sm shadow-lg shadow-[#0ecb81]/20 transition-all flex items-center justify-center gap-2">
+                <span>เข้าสู่ระบบเทรด</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+            </form>
+
+            <div class="relative my-5">
+              <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-800"></div></div>
+              <div class="relative flex justify-center text-xs"><span class="px-3 bg-[#14181f] text-slate-500">หรือ</span></div>
+            </div>
+
+            <button type="button" id="demo-login-btn" class="w-full py-2.5 rounded-xl bg-[#1c222b] hover:bg-[#262e3a] border border-slate-700 text-white font-medium text-sm transition flex items-center justify-center gap-2">
+              <i data-lucide="zap" class="w-4 h-4 text-[#0ecb81]"></i>
+              เข้าสู่ระบบด่วน (Quick Access)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col pb-16">
+    <!-- Top Desktop Bar -->
+    <header class="sticky top-0 z-40 bg-[#0b0e11]/95 backdrop-blur-md border-b border-slate-800/70">
+      <div class="max-w-5xl mx-auto px-3 sm:px-5 h-12 flex items-center justify-between gap-3">
+        <button type="button" data-nav="home" class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded-lg bg-[#0ecb81] flex items-center justify-center text-[#0b0e11] font-black text-xs">AX</div>
+          <span class="font-bold text-sm tracking-tight text-white">Apex<span class="text-[#0ecb81]">X</span></span>
+        </button>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[#0ecb81]/10 border border-[#0ecb81]/20 text-[10px] font-semibold text-[#0ecb81]">
+            <i data-lucide="shield-check" class="w-3 h-3"></i>
+            <span>SAFU • 12ms</span>
+          </div>
+          <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#14181f] border border-white/[0.08] text-xs">
+            <span class="relative w-1.5 h-1.5 rounded-full bg-[#0ecb81] live-dot"></span>
+            <span class="text-slate-400" data-i18n="equity_label">ยอดเงิน:</span>
+            <span id="header-equity" class="font-semibold text-white tabular-nums">$100,000.00</span>
+          </div>
+          <button type="button" id="lock-app-btn" title="ล็อกหน้าจอ PIN" class="p-1.5 rounded-lg bg-[#181d26] hover:bg-[#222936] text-[#0ecb81] border border-white/[0.07] tactile">
+            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+          </button>
+          <button type="button" id="header-lang-btn" class="px-2 py-1 rounded-lg bg-[#181d26] hover:bg-[#222936] text-xs font-semibold text-[#0ecb81] border border-white/[0.07] tactile">TH</button>
+          <button type="button" id="logout-btn" title="ออกจากระบบ" class="p-1.5 rounded-lg text-slate-400 hover:text-[#f6465d] tactile">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== VIEW 1: หน้าแรก (HOME - MATCHES REFERENCE PHOTO) ==================== -->
+    <main id="home-view" class="flex-1 max-w-2xl w-full mx-auto px-3.5 py-3.5 space-y-4 animate-enter">
+      <!-- Top Promo Banner with Candlestick + Gold Coin SVG -->
+      <div class="relative rounded-2xl overflow-hidden bg-gradient-to-br from-[#142b1f] via-[#12241b] to-[#0c1411] border border-[#0ecb81]/25 p-4 flex items-center justify-between shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_12px_30px_-8px_rgba(0,0,0,0.75)]">
+        <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-[#0ecb81]/10 blur-2xl pointer-events-none"></div>
+        <div class="space-y-1 z-10">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#0ecb81]/15 text-[#0ecb81] text-[10px] font-bold border border-[#0ecb81]/25 shadow-sm">
+              <i data-lucide="shield-check" class="w-3 h-3"></i> กองทุนคุ้มครองผู้ใช้ SAFU
+            </span>
+            <span class="px-1.5 py-0.5 rounded bg-white/[0.06] text-[10px] text-slate-300 font-medium border border-white/[0.06]">2FA • TLS 1.3</span>
+          </div>
+          <div class="text-sm sm:text-base font-bold text-white">ยอดเงิน: <span id="home-equity" class="text-[#0ecb81] tabular-nums">$100,000.00</span></div>
+          <div id="home-pnl-badge" class="text-[11px] text-slate-300 tabular-nums">กำไร/ขาดทุนสะสม: $0.00</div>
+        </div>
+        <div class="flex items-center gap-2 z-10">
+          <svg class="w-16 h-12 opacity-80 hidden sm:block" viewBox="0 0 64 48" fill="none">
+            <rect x="6" y="18" width="6" height="18" fill="#0ecb81" rx="1"/><line x1="9" y1="10" x2="9" y2="40" stroke="#0ecb81" stroke-width="1.5"/>
+            <rect x="18" y="22" width="6" height="14" fill="#f6465d" rx="1"/><line x1="21" y1="16" x2="21" y2="42" stroke="#f6465d" stroke-width="1.5"/>
+            <rect x="30" y="12" width="6" height="20" fill="#0ecb81" rx="1"/><line x1="33" y1="6" x2="33" y2="36" stroke="#0ecb81" stroke-width="1.5"/>
+            <rect x="42" y="16" width="6" height="15" fill="#0ecb81" rx="1"/><line x1="45" y1="10" x2="45" y2="34" stroke="#0ecb81" stroke-width="1.5"/>
+          </svg>
+          <div class="w-12 h-12 rounded-full bg-gradient-to-br from-amber-300 via-yellow-500 to-amber-700 p-0.5 shadow-lg shadow-amber-500/25 flex items-center justify-center">
+            <span class="text-xl font-black text-[#1a1305]">₿</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Global Market Pulse Strip -->
+      <div class="grid grid-cols-3 gap-2 text-[10px] sm:text-[11px] tabular-nums">
+        <div class="app-surface-3d rounded-xl px-2.5 py-2 flex items-center justify-between">
+          <span class="text-slate-400">มูลค่าตลาด 24h</span>
+          <span class="font-bold text-white">$84.2B</span>
+        </div>
+        <div class="app-surface-3d rounded-xl px-2.5 py-2 flex items-center justify-between">
+          <span class="text-slate-400">BTC Dom.</span>
+          <span class="font-bold text-[#0ecb81]">54.8%</span>
+        </div>
+        <div class="app-surface-3d rounded-xl px-2.5 py-2 flex items-center justify-between">
+          <span class="text-slate-400">USD/THB</span>
+          <span class="font-bold text-amber-400">฿33.85</span>
+        </div>
+      </div>
+
+      <!-- 2 Featured Side-by-Side Live Sparkline Cards (BTC/USDT & ETH/USDT) -->
+      <div id="home-featured-cards" class="grid grid-cols-2 gap-2.5"></div>
+
+      <!-- Circular Icon Grid Menu (Matches Screenshot) -->
+      <div class="grid grid-cols-4 gap-y-4 gap-x-2 py-2">
+        <button type="button" id="btn-php-fund" class="flex flex-col items-center gap-1.5 group">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-b from-[#232a36] to-[#141820] group-hover:from-[#2a3342] group-hover:to-[#181e28] border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_6px_14px_rgba(0,0,0,0.5)] flex items-center justify-center text-white tactile">
+            <i data-lucide="piggy-bank" class="w-5 h-5 text-[#0ecb81]"></i>
+          </div>
+          <span class="text-[11px] font-medium text-slate-200 text-center" data-i18n="fn_php_fund">กองทุน PHP</span>
+        </button>
+
+        <button type="button" onclick="openWalletTab('deposit-crypto')" class="flex flex-col items-center gap-1.5 group">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-b from-[#232a36] to-[#141820] group-hover:from-[#2a3342] group-hover:to-[#181e28] border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_6px_14px_rgba(0,0,0,0.5)] flex items-center justify-center text-white tactile">
+            <i data-lucide="repeat" class="w-5 h-5 text-cyan-400"></i>
+          </div>
+          <span class="text-[11px] font-medium text-slate-200 text-center" data-i18n="fn_deposit">P2P / เติมเงิน</span>
+        </button>
+
+        <button type="button" id="btn-trade-history" class="flex flex-col items-center gap-1.5 group">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-b from-[#232a36] to-[#141820] group-hover:from-[#2a3342] group-hover:to-[#181e28] border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_6px_14px_rgba(0,0,0,0.5)] flex items-center justify-center text-white tactile">
+            <i data-lucide="history" class="w-5 h-5 text-amber-400"></i>
+          </div>
+          <span class="text-[11px] font-medium text-slate-200 text-center" data-i18n="fn_history">ประวัติการซื้อขาย</span>
+        </button>
+
+        <button type="button" onclick="openWalletTab('withdraw-bank')" class="flex flex-col items-center gap-1.5 group">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-b from-[#232a36] to-[#141820] group-hover:from-[#2a3342] group-hover:to-[#181e28] border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_6px_14px_rgba(0,0,0,0.5)] flex items-center justify-center text-white tactile">
+            <i data-lucide="arrow-left-right" class="w-5 h-5 text-[#f6465d]"></i>
+          </div>
+          <span class="text-[11px] font-medium text-slate-200 text-center" data-i18n="fn_withdraw">รายการถอน/เติมเงิน</span>
+        </button>
+
+        <button type="button" id="btn-home-support" class="flex flex-col items-center gap-1.5 group">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-b from-[#232a36] to-[#141820] group-hover:from-[#2a3342] group-hover:to-[#181e28] border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_6px_14px_rgba(0,0,0,0.5)] flex items-center justify-center text-white tactile">
+            <i data-lucide="headphones" class="w-5 h-5 text-slate-200"></i>
+          </div>
+          <span class="text-[11px] font-medium text-slate-200 text-center" data-i18n="fn_support">ฝ่ายบริการลูกค้า</span>
+        </button>
+      </div>
+
+      <!-- Market Category Tabs (คริปโตเคอร์เรนซี | ฟอเร็กซ์ | ทั้งหมด) -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between gap-2 border-b border-slate-800/80 pb-2">
+          <div class="flex items-center gap-4 text-xs sm:text-sm font-bold" id="category-filters">
+            <button type="button" data-cat="ALL" class="cat-btn text-[#0ecb81]">ทั้งหมด</button>
+            <button type="button" data-cat="Crypto" class="cat-btn text-slate-400 hover:text-white">คริปโตเคอร์เรนซี</button>
+            <button type="button" data-cat="Forex" class="cat-btn text-slate-400 hover:text-white">ฟอเร็กซ์ & ทองคำ</button>
+            <button type="button" data-cat="US Stocks" class="cat-btn text-slate-400 hover:text-white">หุ้นสหรัฐฯ</button>
+          </div>
+          <input id="market-search" type="text" placeholder="ค้นหา..." class="w-24 sm:w-36 px-2.5 py-1 rounded-lg bg-[#14181f] border border-slate-800 text-xs text-white" />
+        </div>
+
+        <!-- 3-Column Market List: สินค้า | กราฟ | ราคาล่าสุด -->
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="text-[11px] text-slate-500">
+              <th class="py-1.5 font-medium">สินค้า</th>
+              <th class="py-1.5 text-center font-medium">กราฟ</th>
+              <th class="py-1.5 text-right font-medium">ราคาล่าสุด</th>
+            </tr>
+          </thead>
+          <tbody id="markets-table-body" class="divide-y divide-slate-800/50 text-sm"></tbody>
+        </table>
+      </div>
+    </main>
+
+    <!-- ==================== VIEW 2: หน้าเทรด (MOBILE-FIRST LIKE REFERENCE PHOTO) ==================== -->
+    <main id="trade-view" class="hidden flex-1 max-w-2xl w-full mx-auto bg-[#0b0e11] flex flex-col justify-between animate-enter">
+      <div>
+        <!-- Top Pair Bar (< BTC/USDT ★) -->
+        <div class="px-3 pt-3 pb-2 flex items-center justify-between">
+          <div class="flex items-center gap-2.5 relative">
+            <button type="button" onclick="switchNav('home')" class="p-1 text-slate-300 hover:text-white">
+              <i data-lucide="chevron-left" class="w-5 h-5"></i>
+            </button>
+            <button type="button" id="asset-switcher-btn" class="flex items-center gap-2 text-left">
+              <div id="trade-asset-logo" class="w-6 h-6"></div>
+              <div>
+                <div class="flex items-center gap-1">
+                  <span id="trade-asset-symbol" class="font-bold text-base text-white">BTC/USDT</span>
+                  <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+                </div>
+                <div id="trade-asset-name" class="text-[11px] text-slate-400">Bitcoin</div>
+              </div>
+            </button>
+            <div id="asset-dropdown" class="hidden absolute left-6 top-full mt-2 w-64 bg-[#14181f] border border-slate-700 rounded-xl shadow-2xl z-50 overflow-hidden">
+              <div id="asset-dropdown-list" class="max-h-72 overflow-y-auto divide-y divide-slate-800/60"></div>
+            </div>
+          </div>
+          <button type="button" id="trade-fav-btn" class="text-xl text-slate-400 hover:text-amber-400 pr-1">☆</button>
+        </div>
+
+        <!-- Big Price + THB + 24h High/Low/Vol (Exact Reference Layout) -->
+        <div class="px-4 pb-3 flex items-start justify-between gap-3">
+          <div>
+            <div id="trade-live-price" class="text-2xl sm:text-3xl font-bold text-[#0ecb81] tabular-nums tracking-tight">47,479.82</div>
+            <div class="flex items-center gap-2 text-xs mt-0.5 tabular-nums">
+              <span id="trade-live-thb" class="text-slate-300">฿1,638,053.79</span>
+              <span id="trade-live-change" class="text-[#0ecb81] font-semibold">+0.41%</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-x-4 gap-y-0.5 text-[11px] tabular-nums text-right">
+            <span class="text-slate-400">24ชม. สูงสุด</span>
+            <span id="trade-24h-high" class="text-white font-medium">47,691.76</span>
+            <span class="text-slate-400">24ชม. ต่ำสุด</span>
+            <span id="trade-24h-low" class="text-white font-medium">46,859.72</span>
+            <span class="text-slate-400">24ชม. ปริมาณ</span>
+            <span id="trade-24h-vol" class="text-white font-medium">28.40B</span>
+          </div>
+        </div>
+
+        <!-- Timeframe & Chart Icons Toolbar -->
+        <div class="px-3 py-1.5 border-y border-slate-800/60 flex items-center justify-between text-xs">
+          <div class="flex items-center gap-2" id="timeframe-btns">
+            <button type="button" data-tf="1m" class="tf-btn px-1.5 py-0.5 font-bold text-[#0ecb81]">1M</button>
+            <button type="button" data-tf="5m" class="tf-btn px-1.5 py-0.5 font-medium text-slate-400 hover:text-white">5M</button>
+            <button type="button" data-tf="15m" class="tf-btn px-1.5 py-0.5 font-medium text-slate-400 hover:text-white">15M</button>
+            <button type="button" data-tf="1H" class="tf-btn px-1.5 py-0.5 font-medium text-slate-400 hover:text-white">1H</button>
+            <button type="button" data-tf="1D" class="tf-btn px-1.5 py-0.5 font-medium text-slate-400 hover:text-white">1D</button>
+          </div>
+          <div class="flex items-center gap-3 text-slate-400">
+            <button type="button" id="chart-type-candle" class="text-[#0ecb81]" title="Candlestick"><i data-lucide="candlestick-chart" class="w-4 h-4"></i></button>
+            <button type="button" id="chart-type-line" class="hover:text-white" title="Line"><i data-lucide="trending-up" class="w-4 h-4"></i></button>
+            <span id="chart-ohlc-readout" class="hidden sm:inline text-[10px] font-mono text-slate-400"></span>
+          </div>
+        </div>
+
+        <!-- Full-Width Candlestick Canvas -->
+        <div class="relative w-full h-72 sm:h-80 bg-[#0b0e11]">
+          <canvas id="candlestick-canvas" class="w-full h-full cursor-crosshair block"></canvas>
+        </div>
+
+        <!-- Active Timed Countdown Banner -->
+        <div id="active-countdown-box" class="hidden mx-3 my-2 bg-[#14181f] border border-[#0ecb81]/40 rounded-xl p-3 space-y-2"></div>
+
+        <!-- Square | Trades Sub-tabs -->
+        <div class="px-4 pt-2 border-t border-slate-800/70">
+          <div class="flex items-center gap-5 text-xs font-semibold border-b border-slate-800/70 pb-2">
+            <button type="button" data-ptab="square" class="ptab-btn text-[#0ecb81]">Square (สมุดคำสั่ง)</button>
+            <button type="button" data-ptab="trades" class="ptab-btn text-slate-400 hover:text-white">Trades (ประวัติล่าสุด <span id="count-history">0</span>)</button>
+          </div>
+          <div id="trade-subpanel-body" class="py-2.5 max-h-48 overflow-y-auto"></div>
+        </div>
+      </div>
+
+      <!-- Sticky Bottom Action Bar: เพิ่มเติม | แจ้งเตือน | PUT (Green) | CALL (Red) -->
+      <div class="sticky bottom-14 bg-[#0b0e11]/95 backdrop-blur-md border-t border-slate-800/80 px-3 py-2.5 flex items-center gap-2.5 z-30">
+        <button type="button" onclick="openTimedSheet('UP')" class="flex flex-col items-center justify-center px-2 text-slate-300 hover:text-white">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          <span class="text-[10px] mt-0.5">เพิ่มเติม</span>
+        </button>
+        <button type="button" id="btn-price-alert" class="flex flex-col items-center justify-center px-2 text-slate-300 hover:text-white">
+          <i data-lucide="bell" class="w-4 h-4"></i>
+          <span class="text-[10px] mt-0.5">แจ้งเตือน</span>
+        </button>
+        <button type="button" id="btn-call-green" class="flex-1 py-3 rounded-xl btn-3d-green text-[#0b0e11] font-bold text-sm tactile">
+          ซื้อขึ้น / CALL
+        </button>
+        <button type="button" id="btn-put-red" class="flex-1 py-3 rounded-xl btn-3d-red text-white font-bold text-sm tactile">
+          ซื้อลง / PUT
+        </button>
+      </div>
+    </main>
+
+    <!-- ==================== VIEW 3: กระเป๋า (WALLET) ==================== -->
+    <main id="wallet-view" class="hidden flex-1 max-w-5xl w-full mx-auto px-3 sm:px-5 py-4 space-y-4 animate-enter">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="app-surface-3d rounded-2xl p-4">
+          <div class="text-xs text-slate-400 mb-1">ยอดเงินคงเหลือ (Available USD)</div>
+          <div id="wallet-avail-usd" class="text-2xl font-bold text-white tabular-nums">$100,000.00</div>
+        </div>
+        <div class="app-surface-3d rounded-2xl p-4">
+          <div class="text-xs text-slate-400 mb-1">เงินลงทุนในกองทุน PHP</div>
+          <div id="wallet-php-invested" class="text-2xl font-bold text-indigo-400 tabular-nums">$0.00</div>
+        </div>
+        <div class="app-surface-3d rounded-2xl p-4">
+          <div class="text-xs text-slate-400 mb-1">กำไรสะสมทั้งหมด</div>
+          <div id="wallet-total-profit" class="text-2xl font-bold text-[#0ecb81] tabular-nums">$0.00</div>
+        </div>
+      </div>
+
+      <div class="app-surface-3d rounded-2xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-white">สัดส่วนสินทรัพย์ในกระเป๋า (Portfolio)</span>
+          <span id="wallet-thb-total" class="text-[11px] font-semibold text-slate-400 tabular-nums">≈ ฿3,385,000.00</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-xs tabular-nums">
+          <div class="app-well rounded-xl p-2.5">
+            <div class="text-[10px] text-slate-400">USDT (Tether)</div>
+            <div id="wallet-usdt-hold" class="font-bold text-white mt-0.5">$100,000.00</div>
+          </div>
+          <div class="app-well rounded-xl p-2.5">
+            <div class="text-[10px] text-slate-400">BTC Spot Eq.</div>
+            <div id="wallet-btc-hold" class="font-bold text-amber-400 mt-0.5">2.1061 BTC</div>
+          </div>
+          <div class="app-well rounded-xl p-2.5">
+            <div class="text-[10px] text-slate-400">PHP Yield</div>
+            <div id="wallet-php-hold" class="font-bold text-indigo-400 mt-0.5">$0.00</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#0ecb81]/10 border border-[#0ecb81]/20 text-xs text-[#0ecb81]">
+        <div class="flex items-center gap-2"><i data-lucide="lock" class="w-4 h-4 flex-shrink-0"></i><span>การฝาก-ถอนทั้งหมดเข้ารหัส SSL 256-Bit และตรวจสอบผ่านระบบ Cold Storage</span></div>
+        <span class="hidden sm:inline font-semibold">Audited</span>
+      </div>
+      <div class="app-surface-3d rounded-2xl overflow-hidden">
+        <div class="grid grid-cols-3 border-b border-slate-800 bg-[#0b0e11]">
+          <button type="button" data-wtab="deposit-crypto" class="wtab-btn py-3.5 text-xs sm:text-sm font-bold text-[#0ecb81] border-b-2 border-[#0ecb81] flex items-center justify-center gap-1.5">
+            <i data-lucide="qr-code" class="w-4 h-4"></i><span>ฝากเหรียญ</span>
+          </button>
+          <button type="button" data-wtab="withdraw-bank" class="wtab-btn py-3.5 text-xs sm:text-sm font-semibold text-slate-400 hover:text-white border-b-2 border-transparent flex items-center justify-center gap-1.5">
+            <i data-lucide="landmark" class="w-4 h-4"></i><span>ถอนไปธนาคาร</span>
+          </button>
+          <button type="button" data-wtab="withdraw-crypto" class="wtab-btn py-3.5 text-xs sm:text-sm font-semibold text-slate-400 hover:text-white border-b-2 border-transparent flex items-center justify-center gap-1.5">
+            <i data-lucide="send" class="w-4 h-4"></i><span>ถอนดิจิทัล</span>
+          </button>
+        </div>
+
+        <div class="p-5">
+          <div id="wpanel-deposit-crypto" class="grid md:grid-cols-2 gap-6 items-center">
+            <div class="space-y-4">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1.5">เลือกสกุลเหรียญและเครือข่าย</label>
+                <select id="dep-coin-select" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0e11] border border-slate-700 text-sm text-white">
+                  <option value="USDT-TRC20">USDT (TRC20 - ค่าธรรมเนียมต่ำ ~2 นาที)</option>
+                  <option value="USDT-ERC20">USDT (ERC20 - ~5 นาที)</option>
+                  <option value="BTC">Bitcoin (BTC Network - ~15 นาที)</option>
+                  <option value="ETH">Ethereum (ETH - ~5 นาที)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1.5">ที่อยู่กระเป๋าสำหรับโอนเข้า</label>
+                <div class="flex gap-2">
+                  <input id="dep-address-box" type="text" readonly value="TX9k8mQp2rV7nLw4xZ3yB6cH1jF5dG8sK2" class="flex-1 px-3 py-2.5 rounded-xl bg-[#0b0e11] border border-slate-700 text-xs font-mono text-[#0ecb81]" />
+                  <button type="button" id="copy-dep-addr" class="px-3.5 py-2 rounded-xl bg-[#1c222b] hover:bg-slate-700 text-xs font-semibold text-white">คัดลอก</button>
+                </div>
+                <p id="dep-network-note" class="text-[11px] text-amber-400/90 mt-1.5">ฝากขั้นต่ำ $50 • เครือข่าย TRC20 ยอดเข้าอัตโนมัติใน 2 นาที</p>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1.5">แจ้งยอดโอน / ฝากเหรียญ (USD)</label>
+                <div class="flex gap-2">
+                  <input id="dep-sim-amount" type="number" min="50" value="5000" class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#0b0e11] border border-slate-700 text-sm text-white tabular-nums" />
+                  <button type="button" id="btn-sim-crypto-deposit" class="px-4 py-2.5 rounded-xl bg-[#0ecb81] hover:bg-[#14e092] text-[#0b0e11] font-bold text-xs transition">ยืนยันฝากเหรียญ</button>
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-col items-center justify-center p-6 rounded-2xl app-well">
+              <div id="dep-qr-box" class="p-3 bg-white rounded-2xl shadow-lg flex items-center justify-center min-w-[152px] min-h-[152px]"></div>
+              <div id="dep-qr-badge" class="mt-3 px-2.5 py-0.5 rounded-full bg-[#0ecb81]/15 border border-[#0ecb81]/25 text-[11px] font-bold text-[#0ecb81]">USDT-TRC20</div>
+              <p class="text-xs text-slate-400 mt-2 text-center">สแกน QR Code เพื่อฝากเหรียญเข้ากระเป๋า ApexX</p>
+            </div>
+          </div>
+
+          <div id="wpanel-withdraw-bank" class="hidden max-w-lg space-y-4">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1.5">เลือกบัญชีธนาคารปลายทาง</label>
+              <select id="wbank-select" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0e11] border border-slate-700 text-sm text-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1.5">จำนวนเงินที่ต้องการถอน (USD)</label>
+              <input id="wbank-amount" type="number" min="10" value="1000" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0e11] border border-slate-700 text-sm text-white tabular-nums" />
+              <div id="wbank-thb-est" class="text-xs text-[#0ecb81] mt-1.5">ยอดสุทธิ: ฿34,327.50 (ค่าธรรมเนียม 0.5%)</div>
+            </div>
+            <button type="button" id="btn-submit-wbank" class="w-full py-3 rounded-xl bg-[#f6465d] hover:bg-[#ff5b70] text-white font-bold text-sm transition">ยืนยันถอนเงินเข้าบัญชีธนาคาร</button>
+          </div>
+
+          <div id="wpanel-withdraw-crypto" class="hidden max-w-lg space-y-4">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1.5">เลือกเหรียญและเครือข่าย</label>
+              <select id="wcrypto-coin" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0e11] border border-slate-700 text-sm text-white">
+                <option value="USDT-TRC20">USDT (TRC20 - ค่าธรรมเนียม $1.00)</option>
+                <option value="USDT-ERC20">USDT (ERC20 - ค่าธรรมเนียม $5.00)</option>
+                <option value="BTC">Bitcoin (BTC - ค่าธรรมเนียม $8.00)</option>
+                <option value="ETH">Ethereum (ETH - ค่าธรรมเนียม $4.00)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1.5">ที่อยู่กระเป๋าปลายทาง</label>
+              <input id="wcrypto-addr" type="text" placeholder="ระบุ Wallet Address ปลายทาง..." class="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0e11] border border-slate-700 text-sm text-white font-mono" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1.5">จำนวนเงิน (USD)</label>
+              <input id="wcrypto-amount" type="number" min="10" value="500" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0e11] border border-slate-700 text-sm text-white tabular-nums" />
+            </div>
+            <button type="button" id="btn-submit-wcrypto" class="w-full py-3 rounded-xl bg-[#f6465d] hover:bg-[#ff5b70] text-white font-bold text-sm transition">ยืนยันถอนเงินดิจิตอล</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== VIEW 4: บัญชี (ACCOUNT - MATCHES REFERENCE PHOTO) ==================== -->
+    <main id="account-view" class="hidden flex-1 max-w-2xl w-full mx-auto px-4 py-4 space-y-5 animate-enter">
+      <!-- Profile Mini Header Card -->
+      <div class="app-surface-3d rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div id="acc-avatar" class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#17e094] to-[#0aa86b] shadow-lg shadow-[#0ecb81]/25 flex items-center justify-center text-lg font-extrabold text-[#0b0e11]">T</div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 id="acc-name" class="text-base font-bold text-white">Trader</h2>
+                <span class="px-2 py-0.5 rounded-full bg-[#0ecb81]/15 border border-[#0ecb81]/30 text-[#0ecb81] text-[10px] font-bold">KYC Verified</span>
+              </div>
+              <p id="acc-email" class="text-[11px] text-slate-400">trader@apexx.io • UID: 84920174</p>
+            </div>
+          </div>
+          <button type="button" onclick="document.getElementById('logout-btn').click()" class="px-3 py-1.5 rounded-xl bg-[#f6465d]/10 border border-[#f6465d]/25 text-xs text-[#f6465d] font-semibold hover:bg-[#f6465d]/20 tactile">ออกจากระบบ</button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-white/[0.06]">
+          <div class="flex items-center gap-1.5 text-[11px] text-[#0ecb81] font-semibold">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+            <span id="acc-security-score">ระดับความปลอดภัย: สูงสุด (100%)</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="btn-open-security" class="px-2.5 py-1 rounded-lg bg-[#0ecb81]/15 hover:bg-[#0ecb81]/25 border border-[#0ecb81]/30 text-[11px] font-semibold text-[#0ecb81] tactile">ศูนย์ความปลอดภัย</button>
+            <button type="button" id="btn-acc-lock" class="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.08] text-[11px] font-semibold text-slate-200 tactile">ล็อกหน้าจอ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 1: บัญชีของฉัน -->
+      <div class="space-y-2">
+        <div class="text-xs font-semibold text-slate-400 px-1">บัญชีของฉัน</div>
+        <div class="app-surface-3d rounded-2xl divide-y divide-white/[0.06] overflow-hidden">
+          <button type="button" onclick="openSecurityModal()" class="w-full px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-white/[0.03] tactile text-left">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-[#0ecb81]/12 border border-[#0ecb81]/25 flex items-center justify-center flex-shrink-0">
+                <i data-lucide="shield-check" class="w-4 h-4 text-[#0ecb81]"></i>
+              </div>
+              <div>
+                <div class="text-sm font-semibold text-white">ศูนย์ความปลอดภัย (2FA & PIN)</div>
+                <div class="text-[11px] text-slate-400">Authenticator, รหัส PIN 6 หลัก, Anti-Phishing</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 flex-shrink-0">
+              <span id="acc-2fa-badge" class="text-[11px] font-semibold text-[#0ecb81]">เปิดใช้งาน</span>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500"></i>
+            </div>
+          </button>
+
+          <button type="button" onclick="openBankModal()" class="w-full px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-white/[0.03] tactile text-left">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-white/[0.05] border border-white/[0.08] flex items-center justify-center flex-shrink-0">
+                <i data-lucide="landmark" class="w-4 h-4 text-slate-200"></i>
+              </div>
+              <div>
+                <div class="text-sm font-semibold text-white">จัดการบัญชีธนาคาร</div>
+                <div class="text-[11px] text-slate-400">เพิ่มบัญชีธนาคารเพื่อทำธุรกรรมได้สะดวกยิ่งขึ้น</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 flex-shrink-0">
+              <span id="acc-bank-status" class="text-[11px] font-medium text-[#0ecb81]">2 บัญชี</span>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500"></i>
+            </div>
+          </button>
+
+          <button type="button" onclick="document.getElementById('btn-trade-history').click()" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/[0.03] tactile text-left">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-white/[0.05] border border-white/[0.08] flex items-center justify-center flex-shrink-0">
+                <i data-lucide="history" class="w-4 h-4 text-amber-400"></i>
+              </div>
+              <span class="text-sm font-semibold text-white">ประวัติการซื้อขาย</span>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500"></i>
+          </button>
+
+          <button type="button" onclick="openTxModal()" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/[0.03] tactile text-left">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-white/[0.05] border border-white/[0.08] flex items-center justify-center flex-shrink-0">
+                <i data-lucide="clock" class="w-4 h-4 text-cyan-400"></i>
+              </div>
+              <span class="text-sm font-semibold text-white">รายการถอนเงิน/เติมเงิน</span>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500"></i>
+          </button>
+
+          <button type="button" onclick="document.getElementById('coupon-modal').classList.remove('hidden')" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/[0.03] tactile text-left">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-white/[0.05] border border-white/[0.08] flex items-center justify-center flex-shrink-0">
+                <i data-lucide="gift" class="w-4 h-4 text-pink-400"></i>
+              </div>
+              <span class="text-sm font-semibold text-white">เติมโค้ดคูปอง</span>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Section 2: การปรับแต่ง -->
+      <div class="space-y-2">
+        <div class="text-xs font-semibold text-slate-400 px-1">การปรับแต่ง</div>
+        <div class="app-surface-3d rounded-2xl overflow-hidden">
+          <button type="button" id="acc-lang-row" onclick="applyLanguage(state.lang === 'th' ? 'en' : 'th')" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/[0.03] tactile text-left">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-white/[0.05] border border-white/[0.08] flex items-center justify-center flex-shrink-0">
+                <i data-lucide="languages" class="w-4 h-4 text-slate-200"></i>
+              </div>
+              <span class="text-sm font-semibold text-white">ภาษา (Language)</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="acc-lang-badge" class="text-xs text-slate-300">🇹🇭 ไทย</span>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500"></i>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Section 3: การช่วยเหลือและบริการลูกค้า -->
+      <div class="space-y-2">
+        <div class="text-xs font-semibold text-slate-400 px-1">การช่วยเหลือและบริการลูกค้า</div>
+        <div class="app-surface-3d rounded-2xl divide-y divide-white/[0.06] overflow-hidden">
+          <button type="button" onclick="openSupportModal('Live Chat')" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/[0.03] tactile text-left">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-[#0084ff]/15 border border-[#0084ff]/30 flex items-center justify-center flex-shrink-0">
+                <i data-lucide="messages-square" class="w-4 h-4 text-[#0084ff]"></i>
+              </div>
+              <div>
+                <div class="text-sm font-semibold text-white">แชทสดฝ่ายบริการลูกค้า (Live Chat)</div>
+                <div class="text-[11px] text-[#0084ff]">ตอบกลับทันที • รองรับส่งรูปภาพ</div>
+              </div>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500"></i>
+          </button>
+          <a href="mailto:intha2114@gmail.com?subject=ApexX%20Trade%20Support" onclick="showToast('กำลังเปิดแอปอีเมล', 'intha2114@gmail.com', 'info')" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/[0.03] tactile text-left">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-white/[0.05] border border-white/[0.08] flex items-center justify-center flex-shrink-0">
+                <i data-lucide="mail" class="w-4 h-4 text-slate-200"></i>
+              </div>
+              <div>
+                <div class="text-sm font-semibold text-white">ติดต่อ Email</div>
+                <div class="text-[11px] text-slate-400">intha2114@gmail.com</div>
+              </div>
+            </div>
+            <i data-lucide="external-link" class="w-4 h-4 text-slate-500"></i>
+          </a>
+          <a href="https://line.me/ti/p/~mek_222" target="_blank" rel="noopener noreferrer" onclick="showToast('กำลังเปิด LINE', 'LINE ID: mek_222', 'info')" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/[0.03] tactile text-left">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-[#0ecb81]/12 border border-[#0ecb81]/25 flex items-center justify-center flex-shrink-0">
+                <i data-lucide="message-circle" class="w-4 h-4 text-[#0ecb81]"></i>
+              </div>
+              <div>
+                <div class="text-sm font-semibold text-white">ติดต่อ Line</div>
+                <div class="text-[11px] text-[#0ecb81]">LINE ID: mek_222</div>
+              </div>
+            </div>
+            <i data-lucide="external-link" class="w-4 h-4 text-slate-500"></i>
+          </a>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== FIXED 4-TAB BOTTOM NAVIGATION (MATCHES REFERENCE PHOTO) ==================== -->
+    <nav class="fixed bottom-0 inset-x-0 z-40 bg-[#10141b]/92 backdrop-blur-xl border-t border-white/[0.08] shadow-[0_-8px_30px_rgba(0,0,0,0.65)] grid grid-cols-4 py-1.5 max-w-full">
+      <button type="button" data-nav="home" class="mnav-btn flex flex-col items-center gap-0.5 py-1 text-[11px] font-medium text-white">
+        <span class="px-3 py-0.5 rounded-full"><i data-lucide="home" class="w-4 h-4"></i></span>
+        <span data-i18n="nav_home">หน้าแรก</span>
+      </button>
+      <button type="button" data-nav="trade" class="mnav-btn flex flex-col items-center gap-0.5 py-1 text-[11px] font-medium text-slate-400">
+        <span class="px-3 py-0.5 rounded-full"><i data-lucide="candlestick-chart" class="w-4 h-4"></i></span>
+        <span data-i18n="nav_trade">เทรด</span>
+      </button>
+      <button type="button" data-nav="wallet" class="mnav-btn flex flex-col items-center gap-0.5 py-1 text-[11px] font-medium text-slate-400">
+        <span class="px-3 py-0.5 rounded-full"><i data-lucide="wallet" class="w-4 h-4"></i></span>
+        <span data-i18n="nav_wallet">กระเป๋า</span>
+      </button>
+      <button type="button" data-nav="account" class="mnav-btn flex flex-col items-center gap-0.5 py-1 text-[11px] font-medium text-slate-400">
+        <span class="px-3 py-0.5 rounded-full"><i data-lucide="user" class="w-4 h-4"></i></span>
+        <span data-i18n="nav_account">บัญชี</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== TIMED ORDER SHEET MODAL (30s / 60s / 90s / 120s, 10%+ PROFIT) ==================== -->
+  <div id="timed-order-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="app-surface-3d border-t sm:border border-white/[0.1] rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 animate-enter">
+      <div class="w-10 h-1 rounded-full bg-slate-600/80 mx-auto -mt-1 sm:hidden"></div>
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span id="sheet-dir-badge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-[#0ecb81]/20 text-[#0ecb81]">ซื้อขึ้น / CALL</span>
+          <span id="sheet-symbol" class="font-bold text-white text-sm">BTC/USDT</span>
+        </div>
+        <button type="button" onclick="closeModal('timed-order-modal')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div>
+        <div class="flex justify-between text-xs text-slate-400 mb-2">
+          <span>เลือกเวลานับถอยหลัง</span>
+          <span class="text-[#0ecb81] font-semibold">กำไร 10% – 25%</span>
+        </div>
+        <div class="grid grid-cols-4 gap-2" id="timed-duration-btns">
+          <button type="button" data-sec="30" data-profit="10" class="dur-btn p-2 rounded-xl border border-[#0ecb81] bg-[#0ecb81]/15 text-center">
+            <div class="text-xs font-bold text-white">30 วิ</div>
+            <div class="text-[11px] text-[#0ecb81] font-semibold">+10%</div>
+          </button>
+          <button type="button" data-sec="60" data-profit="15" class="dur-btn p-2 rounded-xl border border-slate-700 bg-[#0b0e11] text-center">
+            <div class="text-xs font-bold text-white">60 วิ</div>
+            <div class="text-[11px] text-[#0ecb81] font-semibold">+15%</div>
+          </button>
+          <button type="button" data-sec="90" data-profit="20" class="dur-btn p-2 rounded-xl border border-slate-700 bg-[#0b0e11] text-center">
+            <div class="text-xs font-bold text-white">90 วิ</div>
+            <div class="text-[11px] text-[#0ecb81] font-semibold">+20%</div>
+          </button>
+          <button type="button" data-sec="120" data-profit="25" class="dur-btn p-2 rounded-xl border border-slate-700 bg-[#0b0e11] text-center">
+            <div class="text-xs font-bold text-white">120 วิ</div>
+            <div class="text-[11px] text-[#0ecb81] font-semibold">+25%</div>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <div class="flex justify-between text-xs text-slate-400 mb-1">
+          <span>จำนวนเงินลงทุน (USD)</span>
+          <span>พร้อมใช้: <b id="sheet-avail" class="text-white">$100,000.00</b></span>
+        </div>
+        <input id="timed-amount-input" type="number" min="10" step="10" value="500" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0e11] border border-slate-700 text-sm text-white tabular-nums" />
+        <div class="grid grid-cols-4 gap-2 mt-2">
+          <button type="button" data-tamt="100" class="tamt-btn py-1.5 rounded-lg bg-[#1c222b] text-xs text-slate-200">$100</button>
+          <button type="button" data-tamt="500" class="tamt-btn py-1.5 rounded-lg bg-[#1c222b] text-xs text-slate-200">$500</button>
+          <button type="button" data-tamt="1000" class="tamt-btn py-1.5 rounded-lg bg-[#1c222b] text-xs text-slate-200">$1,000</button>
+          <button type="button" data-tamt="5000" class="tamt-btn py-1.5 rounded-lg bg-[#1c222b] text-xs text-slate-200">$5,000</button>
+        </div>
+      </div>
+
+      <div class="p-3 rounded-xl bg-[#0b0e11] border border-slate-800 space-y-1 text-xs">
+        <div class="flex justify-between"><span class="text-slate-400">เวลานับถอยหลัง</span><span id="timed-summary-sec" class="text-white font-bold">30 วินาที</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">ผลตอบแทน</span><span id="timed-summary-rate" class="text-[#0ecb81] font-bold">+10%</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">รับเงินรวมเมื่อชนะ</span><span id="timed-summary-payout" class="text-white font-bold tabular-nums">$550.00</span></div>
+      </div>
+
+      <button type="button" id="confirm-timed-order-btn" class="w-full py-3 rounded-xl bg-[#0ecb81] hover:bg-[#14e092] text-[#0b0e11] font-bold text-sm transition">ยืนยันคำสั่งซื้อ</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: กองทุน PHP ==================== -->
+  <div id="php-fund-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#14181f] border border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 animate-enter">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white flex items-center gap-2"><i data-lucide="piggy-bank" class="w-5 h-5 text-indigo-400"></i> กองทุน PHP (PHP Yield Fund)</h3>
+        <button type="button" onclick="closeModal('php-fund-modal')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-3">
+        <div class="p-4 rounded-xl bg-[#0b0e11] border border-indigo-500/30 flex items-center justify-between gap-3">
+          <div><div class="font-bold text-sm text-white">กองทุน PHP ระยะสั้น 7 วัน</div><div class="text-xs text-[#0ecb81] font-semibold">ผลตอบแทน +12% • ขั้นต่ำ $500</div></div>
+          <button type="button" onclick="investPhpFund('กองทุน PHP 7 วัน', 500, 12)" class="px-3.5 py-2 rounded-lg bg-indigo-500 text-white font-bold text-xs">ลงทุน $500</button>
+        </div>
+        <div class="p-4 rounded-xl bg-[#0b0e11] border border-[#0ecb81]/30 flex items-center justify-between gap-3">
+          <div><div class="font-bold text-sm text-white">กองทุน PHP Growth 30 วัน</div><div class="text-xs text-[#0ecb81] font-semibold">ผลตอบแทน +35% • ขั้นต่ำ $2,000</div></div>
+          <button type="button" onclick="investPhpFund('กองทุน PHP 30 วัน', 2000, 35)" class="px-3.5 py-2 rounded-lg bg-[#0ecb81] text-[#0b0e11] font-bold text-xs">ลงทุน $2,000</button>
+        </div>
+      </div>
+      <div id="php-active-list" class="space-y-2 pt-2 border-t border-slate-800"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ประวัติการซื้อขาย ==================== -->
+  <div id="history-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#14181f] border border-slate-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 animate-enter">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">ประวัติการซื้อขายทั้งหมด</h3>
+        <button type="button" onclick="closeModal('history-modal')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="history-modal-body" class="max-h-80 overflow-y-auto"></div>
+    </div>
+  </div>
+
+
+  <!-- ==================== MODAL: จัดการบัญชีธนาคาร ==================== -->
+  <div id="bank-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#14181f] border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 animate-enter">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">จัดการบัญชีธนาคาร</h3>
+        <button type="button" onclick="closeModal('bank-modal')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="bank-accounts-list" class="space-y-2 max-h-48 overflow-y-auto"></div>
+      <div class="pt-3 border-t border-slate-800 space-y-2">
+        <div class="text-xs font-semibold text-slate-300">+ เพิ่มบัญชีธนาคารใหม่</div>
+        <select id="new-bank-name" class="w-full px-3 py-2 rounded-lg bg-[#0b0e11] border border-slate-700 text-xs text-white">
+          <option value="กสิกรไทย (KBank)">กสิกรไทย (KBank)</option>
+          <option value="ไทยพาณิชย์ (SCB)">ไทยพาณิชย์ (SCB)</option>
+          <option value="กรุงเทพ (BBL)">กรุงเทพ (BBL)</option>
+          <option value="กรุงไทย (KTB)">กรุงไทย (KTB)</option>
+        </select>
+        <input id="new-bank-num" type="text" placeholder="เลขที่บัญชีธนาคาร" class="w-full px-3 py-2 rounded-lg bg-[#0b0e11] border border-slate-700 text-xs text-white" />
+        <input id="new-bank-owner" type="text" placeholder="ชื่อบัญชี" class="w-full px-3 py-2 rounded-lg bg-[#0b0e11] border border-slate-700 text-xs text-white" />
+        <button type="button" id="add-bank-btn" class="w-full py-2.5 rounded-xl bg-[#0ecb81] text-[#0b0e11] font-bold text-xs">บันทึกบัญชีธนาคาร</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: รายการถอนเงิน/เติมเงิน ==================== -->
+  <div id="tx-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#14181f] border border-slate-700 rounded-2xl max-w-xl w-full p-5 shadow-2xl space-y-4 animate-enter">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">รายการถอนเงิน / เติมเงิน</h3>
+        <button type="button" onclick="closeModal('tx-modal')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="account-tx-list" class="max-h-80 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: เติมโค้ดคูปอง ==================== -->
+  <div id="coupon-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#14181f] border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4 animate-enter">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">เติมโค้ดคูปองโบนัส</h3>
+        <button type="button" onclick="closeModal('coupon-modal')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-slate-400">กรอกรหัสโปรโมชันหรือโค้ดสิทธิพิเศษเพื่อรับโบนัสเข้ากระเป๋าทันที</p>
+      <input id="coupon-input" type="text" placeholder="กรอกโค้ดคูปอง..." class="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0e11] border border-slate-700 text-sm text-white uppercase" />
+      <button type="button" id="redeem-coupon-btn" class="w-full py-2.5 rounded-xl bg-[#0ecb81] text-[#0b0e11] font-bold text-sm">แลกรับโบนัส</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: แชทฝ่ายบริการลูกค้า (White Messenger Style) ==================== -->
+  <div id="support-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white text-slate-900 rounded-t-3xl sm:rounded-3xl max-w-md w-full shadow-2xl overflow-hidden animate-enter flex flex-col max-h-[88vh]">
+      <!-- Messenger Header -->
+      <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="relative w-10 h-10 rounded-full bg-gradient-to-br from-[#0084ff] to-[#00c6ff] flex items-center justify-center text-white font-black text-xs shadow-sm">
+            AX
+            <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[#31a24c] border-2 border-white"></span>
+          </div>
+          <div>
+            <h3 id="support-modal-title" class="text-sm font-bold text-slate-900 leading-tight">ฝ่ายบริการลูกค้า ApexX</h3>
+            <div class="text-[11px] text-[#31a24c] font-medium">กำลังใช้งานอยู่ • ตอบกลับทันที</div>
+          </div>
+        </div>
+        <button type="button" onclick="closeModal('support-modal')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- White Chat Area -->
+      <div id="support-chat-box" class="h-80 overflow-y-auto p-4 bg-white space-y-3 text-xs">
+        <div class="text-center text-[10px] text-slate-400 py-1">วันนี้ • เข้ารหัสการสนทนา</div>
+        <div class="flex items-end gap-2">
+          <div class="w-7 h-7 rounded-full bg-[#0084ff] text-white font-bold text-[10px] flex items-center justify-center flex-shrink-0">AX</div>
+          <div class="bg-[#f0f2f5] text-slate-900 px-3.5 py-2.5 rounded-2xl rounded-bl-sm max-w-[80%] leading-relaxed">
+            สวัสดีครับ! ฝ่ายบริการลูกค้า ApexX ยินดีให้บริการครับ สามารถพิมพ์สอบถามหรือส่งรูปภาพสลิป/หน้าจอเข้ามาในแชทนี้ได้เลยครับ
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Replies -->
+      <div class="px-3 py-2 border-t border-slate-100 bg-slate-50 flex items-center gap-1.5 overflow-x-auto">
+        <button type="button" onclick="sendQuickSupport('ขอเติมเงิน | UID: 84920174')" class="px-3 py-1 rounded-full bg-[#0084ff]/10 border border-[#0084ff]/30 text-[11px] font-semibold text-[#0084ff] hover:bg-[#0084ff]/20 whitespace-nowrap">ส่ง UID ขอเติมเงิน</button>
+        <button type="button" onclick="sendQuickSupport('สอบถามการถอนเงิน')" class="px-3 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-medium text-slate-700 hover:bg-slate-100 whitespace-nowrap">สอบถามการถอนเงิน</button>
+        <button type="button" onclick="sendQuickSupport('แจ้งฝากเหรียญ')" class="px-3 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-medium text-slate-700 hover:bg-slate-100 whitespace-nowrap">แจ้งฝากเหรียญ</button>
+        <button type="button" onclick="sendQuickSupport('สอบถามกองทุน PHP')" class="px-3 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-medium text-slate-700 hover:bg-slate-100 whitespace-nowrap">กองทุน PHP</button>
+      </div>
+
+      <!-- Messenger Bottom Input Bar -->
+      <div class="px-3 py-2.5 border-t border-slate-200 bg-white flex items-center gap-2">
+        <input id="support-img-input" type="file" accept="image/*" class="hidden" />
+        <button type="button" id="support-img-btn" title="ส่งรูปภาพ" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-[#0084ff] flex items-center justify-center flex-shrink-0 transition">
+          <i data-lucide="image" class="w-4 h-4"></i>
+        </button>
+        <input id="support-msg-input" type="text" placeholder="Aa พิมพ์ข้อความ..." class="flex-1 px-4 py-2 rounded-full bg-[#f0f2f5] text-xs text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#0084ff]/30" />
+        <button type="button" id="send-support-btn" class="w-9 h-9 rounded-full bg-[#0084ff] hover:bg-[#0073e6] text-white flex items-center justify-center flex-shrink-0 shadow-sm transition">
+          <i data-lucide="send" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SECURITY CENTER MODAL ==================== -->
+  <div id="security-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="app-surface-3d rounded-2xl max-w-md w-full p-5 space-y-4 animate-enter max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-[#0ecb81]/15 border border-[#0ecb81]/30 flex items-center justify-center">
+            <i data-lucide="shield-check" class="w-4 h-4 text-[#0ecb81]"></i>
+          </div>
+          <h3 class="text-base font-bold text-white">ศูนย์ความปลอดภัย</h3>
+        </div>
+        <button type="button" onclick="closeModal('security-modal')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <!-- 2FA Google Authenticator -->
+      <div class="app-well rounded-xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-sm font-bold text-white">Google Authenticator (2FA)</div>
+            <div class="text-[11px] text-slate-400">รหัสยืนยันแบบ 2 ชั้นทุก 30 วินาที</div>
+          </div>
+          <button type="button" id="toggle-2fa-btn" class="px-3 py-1 rounded-full text-xs font-bold bg-[#0ecb81]/20 text-[#0ecb81] border border-[#0ecb81]/30 tactile">เปิดอยู่</button>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-white/[0.06]">
+          <div>
+            <div class="text-[10px] text-slate-400">รหัส TOTP ปัจจุบัน</div>
+            <div id="sec-totp-code" class="text-lg font-mono font-bold tracking-widest text-[#0ecb81] tabular-nums">482 910</div>
+          </div>
+          <div class="text-right">
+            <div class="text-[10px] text-slate-400">Secret Key</div>
+            <div class="text-[11px] font-mono text-slate-300">JBSW Y3DP EHPK 3PXP</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PIN & Withdraw Lock -->
+      <div class="app-well rounded-xl p-3.5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-sm font-bold text-white">รหัส PIN 6 หลัก &amp; ยืนยันถอนเงิน</div>
+            <div class="text-[11px] text-slate-400">ใช้ยืนยันตัวตนก่อนถอนเงินและล็อกแอป</div>
+          </div>
+          <button type="button" id="toggle-pin-btn" class="px-3 py-1 rounded-full text-xs font-bold bg-[#0ecb81]/20 text-[#0ecb81] border border-[#0ecb81]/30 tactile">เปิดอยู่</button>
+        </div>
+        <div class="flex gap-2">
+          <input id="sec-new-pin" type="password" maxlength="6" inputmode="numeric" placeholder="ตั้งรหัส PIN 6 หลักใหม่" class="flex-1 px-3 py-2 rounded-xl bg-[#14181f] border border-white/[0.08] text-xs text-white font-mono" />
+          <button type="button" id="save-pin-btn" class="px-3.5 py-2 rounded-xl btn-3d-green text-[#0b0e11] font-bold text-xs tactile">บันทึก PIN</button>
+        </div>
+      </div>
+
+      <!-- Anti-Phishing Code -->
+      <div class="app-well rounded-xl p-3.5 space-y-2">
+        <div class="text-sm font-bold text-white">รหัสป้องกันฟิชชิ่ง (Anti-Phishing)</div>
+        <div class="flex gap-2">
+          <input id="sec-antiphish-input" type="text" value="APEXX-8842" class="flex-1 px-3 py-2 rounded-xl bg-[#14181f] border border-white/[0.08] text-xs text-white font-mono uppercase" />
+          <button type="button" id="save-antiphish-btn" class="px-3.5 py-2 rounded-xl bg-[#1c222b] hover:bg-[#262e3a] border border-white/[0.08] text-white font-semibold text-xs tactile">บันทึก</button>
+        </div>
+      </div>
+
+      <!-- Active Session -->
+      <div class="app-well rounded-xl p-3.5 space-y-1.5">
+        <div class="text-xs font-bold text-slate-300">อุปกรณ์ที่เชื่อมต่ออยู่ (Active Session)</div>
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="text-slate-300">Mobile Terminal • TLS 1.3 Encrypted</span>
+          <span class="text-[#0ecb81] font-semibold">กำลังใช้งาน</span>
+        </div>
+      </div>
+
+      <button type="button" id="reset-local-data-btn" class="w-full py-2.5 rounded-xl bg-[#f6465d]/10 hover:bg-[#f6465d]/20 border border-[#f6465d]/25 text-xs font-semibold text-[#f6465d] tactile">
+        รีเซ็ตข้อมูลในเครื่องกลับเป็นค่าเริ่มต้น ($0.00)
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== WITHDRAW 2FA / PIN VERIFY MODAL ==================== -->
+  <div id="withdraw-verify-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="app-surface-3d rounded-2xl max-w-sm w-full p-5 space-y-4 animate-enter">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="shield-alert" class="w-5 h-5 text-[#0ecb81]"></i>
+          <h3 class="text-base font-bold text-white">ยืนยันความปลอดภัยการถอน</h3>
+        </div>
+        <button type="button" onclick="closeModal('withdraw-verify-modal')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="wverify-summary" class="app-well rounded-xl p-3 text-xs text-slate-300 space-y-1"></div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1.5">กรอกรหัส PIN 6 หลักเพื่อยืนยันรายการ</label>
+        <input id="wverify-pin-input" type="password" maxlength="6" inputmode="numeric" placeholder="••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090c10] border border-white/[0.08] text-center text-lg tracking-[0.4em] font-mono text-white focus:outline-none focus:border-[#0ecb81]" />
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" id="wverify-bio-btn" class="py-2.5 rounded-xl bg-[#1c222b] hover:bg-[#252d3a] border border-white/[0.08] text-white font-semibold text-xs flex items-center justify-center gap-1.5 tactile">
+          <i data-lucide="fingerprint" class="w-4 h-4 text-[#0ecb81]"></i> Face ID / สแกนนิ้ว
+        </button>
+        <button type="button" id="wverify-confirm-btn" class="py-2.5 rounded-xl btn-3d-green text-[#0b0e11] font-bold text-xs tactile">ยืนยันทำรายการ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PIN LOCK OVERLAY ==================== -->
+  <div id="pin-lock-overlay" class="hidden fixed inset-0 z-[70] bg-[#0b0e11]/95 backdrop-blur-xl flex items-center justify-center p-4">
+    <div class="app-surface-3d rounded-3xl max-w-xs w-full p-6 space-y-5 text-center animate-enter">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-[#0ecb81]/15 border border-[#0ecb81]/30 flex items-center justify-center">
+        <i data-lucide="lock" class="w-6 h-6 text-[#0ecb81]"></i>
+      </div>
+      <div>
+        <h3 class="text-base font-bold text-white">กรุณาใส่รหัส PIN 6 หลัก</h3>
+        <p class="text-[11px] text-slate-400 mt-1">ยืนยันตัวตนด้วย PIN หรือ Face ID / Touch ID</p>
+      </div>
+      <div id="pin-dots" class="flex items-center justify-center gap-3 py-1">
+        <span class="w-3 h-3 rounded-full bg-slate-700"></span>
+        <span class="w-3 h-3 rounded-full bg-slate-700"></span>
+        <span class="w-3 h-3 rounded-full bg-slate-700"></span>
+        <span class="w-3 h-3 rounded-full bg-slate-700"></span>
+        <span class="w-3 h-3 rounded-full bg-slate-700"></span>
+        <span class="w-3 h-3 rounded-full bg-slate-700"></span>
+      </div>
+      <div class="grid grid-cols-3 gap-2.5">
+        <button type="button" data-pin-key="1" class="pin-key py-3 rounded-2xl bg-[#181d26] hover:bg-[#222936] border border-white/[0.06] text-white font-bold text-base tactile">1</button>
+        <button type="button" data-pin-key="2" class="pin-key py-3 rounded-2xl bg-[#181d26] hover:bg-[#222936] border border-white/[0.06] text-white font-bold text-base tactile">2</button>
+        <button type="button" data-pin-key="3" class="pin-key py-3 rounded-2xl bg-[#181d26] hover:bg-[#222936] border border-white/[0.06] text-white font-bold text-base tactile">3</button>
+        <button type="button" data-pin-key="4" class="pin-key py-3 rounded-2xl bg-[#181d26] hover:bg-[#222936] border border-white/[0.06] text-white font-bold text-base tactile">4</button>
+        <button type="button" data-pin-key="5" class="pin-key py-3 rounded-2xl bg-[#181d26] hover:bg-[#222936] border border-white/[0.06] text-white font-bold text-base tactile">5</button>
+        <button type="button" data-pin-key="6" class="pin-key py-3 rounded-2xl bg-[#181d26] hover:bg-[#222936] border border-white/[0.06] text-white font-bold text-base tactile">6</button>
+        <button type="button" data-pin-key="7" class="pin-key py-3 rounded-2xl bg-[#181d26] hover:bg-[#222936] border border-white/[0.06] text-white font-bold text-base tactile">7</button>
+        <button type="button" data-pin-key="8" class="pin-key py-3 rounded-2xl bg-[#181d26] hover:bg-[#222936] border border-white/[0.06] text-white font-bold text-base tactile">8</button>
+        <button type="button" data-pin-key="9" class="pin-key py-3 rounded-2xl bg-[#181d26] hover:bg-[#222936] border border-white/[0.06] text-white font-bold text-base tactile">9</button>
+        <button type="button" id="pin-bio-unlock" class="py-3 rounded-2xl bg-[#0ecb81]/15 hover:bg-[#0ecb81]/25 border border-[#0ecb81]/30 text-[#0ecb81] flex items-center justify-center tactile"><i data-lucide="fingerprint" class="w-5 h-5"></i></button>
+        <button type="button" data-pin-key="0" class="pin-key py-3 rounded-2xl bg-[#181d26] hover:bg-[#222936] border border-white/[0.06] text-white font-bold text-base tactile">0</button>
+        <button type="button" id="pin-backspace" class="py-3 rounded-2xl bg-[#181d26] hover:bg-[#222936] border border-white/[0.06] text-slate-300 flex items-center justify-center tactile"><i data-lucide="delete" class="w-5 h-5"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const LOGOS = {
+      'BTC/USDT': `<svg viewBox="0 0 36 36" class="w-full h-full"><circle cx="18" cy="18" r="18" fill="#F7931A"/><path d="M24.2 15.6c.3-2.1-1.3-3.2-3.5-4l.7-2.8-1.7-.4-.7 2.7c-.5-.1-.9-.2-1.4-.3l.7-2.8-1.7-.4-.7 2.8c-.4-.1-.7-.2-1.1-.3l-2.3-.6-.4 1.8s1.3.3 1.2.3c.7.2.8.6.8 1l-.8 3.2c0 0 .1 0 .2.1h-.2l-1.1 4.5c-.1.2-.3.5-.8.4 0 0-1.2-.3-1.2-.3l-.8 1.9 2.2.5c.4.1.8.2 1.2.3l-.7 2.9 1.7.4.7-2.8c.5.1.9.2 1.4.3l-.7 2.8 1.7.4.7-2.9c2.9.5 5.1.3 6-2.3.7-2.1 0-3.3-1.6-4.1 1.1-.3 1.9-1 2.2-2.6zm-3.9 5.5c-.5 2.1-4.1 1-5.2.7l.9-3.7c1.2.3 4.8.9 4.3 3zm.5-5.5c-.5 1.9-3.4.9-4.4.7l.8-3.4c1 .2 4.1.7 3.6 2.7z" fill="#fff"/></svg>`,
+      'ETH/USDT': `<svg viewBox="0 0 36 36" class="w-full h-full"><circle cx="18" cy="18" r="18" fill="#627EEA"/><path d="M18 6v8.9l7.5 3.3L18 6z" fill="#fff" fill-opacity=".6"/><path d="M18 6l-7.5 12.2 7.5-3.3V6z" fill="#fff"/><path d="M18 23.9v6.1l7.5-10.4L18 23.9z" fill="#fff" fill-opacity=".6"/><path d="M18 30v-6.1l-7.5-4.3L18 30z" fill="#fff"/></svg>`,
+      'SOL/USDT': `<svg viewBox="0 0 36 36" class="w-full h-full"><circle cx="18" cy="18" r="18" fill="#0F172A"/><path d="M10.5 22.5l2-2h13l-2 2h-13zm0-9l2-2h13l-2 2h-13zm15 4.5l-2-2h-13l2 2h13z" fill="#14F195"/></svg>`,
+      'AAPL': `<svg viewBox="0 0 36 36" class="w-full h-full"><circle cx="18" cy="18" r="18" fill="#1E293B"/><path d="M22.7 18.9c0-2.4 2-3.6 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9s-1.9-.9-3.2-.8c-1.6 0-3.1.9-3.9 2.4-1.7 2.9-.4 7.2 1.2 9.6.8 1.2 1.7 2.4 3 2.4 1.2 0 1.7-.8 3.1-.8 1.4 0 1.9.8 3.1.8 1.3 0 2.1-1.2 2.9-2.3.9-1.3 1.3-2.6 1.3-2.7-.1 0-2.4-.9-2.4-3.6zM20.3 11.7c.7-.8 1.1-1.9 1-3-.9 0-2.1.6-2.8 1.5-.6.7-1.1 1.8-1 2.9 1.1.1 2.1-.5 2.8-1.4z" fill="#F8FAFC"/></svg>`,
+      'NVDA': `<svg viewBox="0 0 36 36" class="w-full h-full"><circle cx="18" cy="18" r="18" fill="#76B900"/><path d="M16.8 12.2v-2c.4 0 .8-.1 1.2-.1 4.8 0 8.5 3.4 8.5 7.9 0 4.5-3.7 7.9-8.5 7.9-3.9 0-7.1-2.4-8.1-5.8h2.6c.8 2 2.9 3.4 5.5 3.4 3.3 0 5.9-2.4 5.9-5.5s-2.6-5.5-5.9-5.5z" fill="#fff"/></svg>`,
+      'XAU/USD': `<svg viewBox="0 0 36 36" class="w-full h-full"><circle cx="18" cy="18" r="18" fill="#1E1B12"/><path d="M9 22l2.5-5h13L27 22H9zm3.5-7l2-4h7l2 4h-11z" fill="#FDE047"/></svg>`,
+      'EUR/USD': `<svg viewBox="0 0 36 36" class="w-full h-full"><circle cx="18" cy="18" r="18" fill="#003399"/><text x="18" y="23" text-anchor="middle" fill="#FFCC00" font-size="16" font-weight="bold">€$</text></svg>`
+    };
+
+    const DEPOSIT_ADDRS = {
+      'USDT-TRC20': { addr: 'TX9k8mQp2rV7nLw4xZ3yB6cH1jF5dG8sK2', note: 'ฝากขั้นต่ำ $50 • เครือข่าย TRC20 ยอดเข้าอัตโนมัติใน 2 นาที' },
+      'USDT-ERC20': { addr: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e', note: 'ฝากขั้นต่ำ $100 • เครือข่าย ERC20 ยอดเข้าอัตโนมัติใน 5 นาที' },
+      'BTC': { addr: 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh', note: 'ฝากขั้นต่ำ 0.001 BTC • ยืนยัน 2 บล็อก (~15 นาที)' },
+      'ETH': { addr: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e', note: 'ฝากขั้นต่ำ 0.02 ETH • ยอดเข้าอัตโนมัติใน 5 นาที' }
+    };
+
+    const INITIAL_MARKETS = [
+      { symbol: 'BTC/USDT', name: 'Bitcoin', category: 'Crypto', price: 47479.82, change24h: 0.41, high: 47691.76, low: 46859.72, vol: '28.40B', decimals: 2, fav: true },
+      { symbol: 'ETH/USDT', name: 'Ethereum', category: 'Crypto', price: 1419.14, change24h: -1.79, high: 1458.20, low: 1405.10, vol: '4.57B', decimals: 2, fav: true },
+      { symbol: 'SOL/USDT', name: 'Solana', category: 'Crypto', price: 58.69, change24h: -1.35, high: 60.45, low: 57.80, vol: '1.82B', decimals: 2, fav: false },
+      { symbol: 'AAPL', name: 'Apple Inc.', category: 'US Stocks', price: 354.05, change24h: 1.31, high: 354.70, low: 348.16, vol: '13.50B', decimals: 2, fav: false },
+      { symbol: 'NVDA', name: 'NVIDIA Corp.', category: 'US Stocks', price: 130.82, change24h: -5.76, high: 139.20, low: 129.90, vol: '45.20B', decimals: 2, fav: true },
+      { symbol: 'XAU/USD', name: 'Gold Spot', category: 'Commodities', price: 3773.94, change24h: 0.40, high: 3784.46, low: 3736.92, vol: '82.10B', decimals: 2, fav: true },
+      { symbol: 'EUR/USD', name: 'Euro / US Dollar', category: 'Forex', price: 1.0540, change24h: 0.18, high: 1.0575, low: 1.0502, vol: '112.00B', decimals: 4, fav: false }
+    ];
+
+    const I18N = {
+      th: { nav_home: 'หน้าแรก', nav_trade: 'เทรด', nav_wallet: 'กระเป๋า', nav_account: 'บัญชี', equity_label: 'ยอดเงิน:', total_assets: 'มูลค่าสินทรัพย์รวม (Total Assets)', btn_deposit: 'เติมเงิน / ฝากเหรียญ', btn_withdraw: 'ถอนเงิน', quick_menu: 'บริการหลัก', fn_php_fund: 'กองทุน PHP', fn_history: 'ประวัติการซื้อขาย', fn_withdraw: 'การถอนเงิน', fn_deposit: 'เติมเงิน', fn_support: 'ฝ่ายบริการลูกค้า' },
+      en: { nav_home: 'Home', nav_trade: 'Trade', nav_wallet: 'Wallet', nav_account: 'Account', equity_label: 'Equity:', total_assets: 'Total Assets Value', btn_deposit: 'Deposit Crypto', btn_withdraw: 'Withdraw', quick_menu: 'Quick Functions', fn_php_fund: 'PHP Fund', fn_history: 'Trade History', fn_withdraw: 'Withdraw', fn_deposit: 'Deposit', fn_support: 'Support' }
+    };
+
+    const state = {
+      loggedIn: false, lang: 'th', user: { name: 'Trader', email: 'trader@apexx.io' },
+      balanceUSD: 0, phpInvested: 0, phpFunds: [], totalProfit: 0,
+      activeNav: 'home', activeCategory: 'ALL', searchQuery: '', activeSymbol: 'BTC/USDT',
+      timeframe: '1m', chartType: 'CANDLE', timedDuration: 30, timedProfitPct: 10, sheetDir: 'UP',
+      timedOrders: [], activePTab: 'square', activeWTab: 'deposit-crypto',
+      markets: [], candles: {}, history: [], tickCount: 0, hoverCandleIdx: -1,
+      bankAccounts: [
+        { id: 1, bank: 'กสิกรไทย (KBank)', number: '089-2-45120-8', owner: 'Somchai Trader' },
+        { id: 2, bank: 'ไทยพาณิชย์ (SCB)', number: '405-8-91204-3', owner: 'Somchai Trader' }
+      ],
+      transactions: [],
+      supportMessages: [
+        { id: 1, sender: 'agent', text: 'สวัสดีครับ! ฝ่ายบริการลูกค้า ApexX ยินดีให้บริการครับ สามารถพิมพ์สอบถาม ส่ง UID หรือส่งรูปภาพสลิปเข้ามาในแชทนี้ได้เลยครับ', time: 'วันนี้' }
+      ],
+      security: { twoFactor: true, pinEnabled: true, pinCode: '123456', antiPhishing: 'APEXX-8842', pinBuffer: '', pendingWithdraw: null }
+    };
+
+    const TF_MAP = { '1m': { ms: 60000, vol: 0.0035 }, '5m': { ms: 300000, vol: 0.0065 }, '15m': { ms: 900000, vol: 0.011 }, '1H': { ms: 3600000, vol: 0.018 }, '1D': { ms: 86400000, vol: 0.032 } };
+    function generateCandles(basePrice, count = 55, decimals = 2, tf = '1m') {
+      const cfg = TF_MAP[tf] || TF_MAP['1m'];
+      const arr = []; let p = basePrice * (1 - cfg.vol * 2.5); const volScale = basePrice * cfg.vol; const now = Date.now();
+      for (let i = 0; i < count; i++) {
+        const drift = (i > count - 12) ? (basePrice - p) / (count - i) * 0.45 : (Math.random() - 0.49) * volScale;
+        const open = p, close = i === count - 1 ? basePrice : Math.max(basePrice * 0.6, open + drift + (Math.random() - 0.5) * volScale);
+        arr.push({ t: now - (count - 1 - i) * cfg.ms, o: Number(open.toFixed(decimals)), h: Number((Math.max(open, close) + Math.random() * volScale * 0.6).toFixed(decimals)), l: Number((Math.min(open, close) - Math.random() * volScale * 0.6).toFixed(decimals)), c: Number(close.toFixed(decimals)), v: Math.round(50 + Math.random() * 450) });
+        p = close;
+      }
+      return arr;
+    }
+
+    function initMarkets() {
+      state.markets = INITIAL_MARKETS.map(m => {
+        const spark = []; let sp = m.price * (1 - m.change24h / 100);
+        for (let i = 0; i < 16; i++) { sp += (m.price - sp) * 0.18 + (Math.random() - 0.5) * m.price * 0.004; spark.push(sp); }
+        spark[spark.length - 1] = m.price;
+        state.candles[m.symbol] = generateCandles(m.price, 55, m.decimals);
+        return { ...m, spark, flash: '' };
+      });
+    }
+
+    const fmtUSD = (val, dec = 2) => '$' + (Number(val) || 0).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    const fmtNum = (val, dec = 2) => (Number(val) || 0).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    const getMarket = sym => state.markets.find(m => m.symbol === sym) || state.markets[0];
+
+    function showToast(title, msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = { success: 'border-[#0ecb81]/50 bg-[#0d1f18]/95 text-[#0ecb81]', error: 'border-[#f6465d]/50 bg-[#231015]/95 text-[#f6465d]', info: 'border-cyan-500/40 bg-[#14181f]/95 text-cyan-300' };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto rounded-xl border px-4 py-3 shadow-xl backdrop-blur-md animate-enter ${colors[type] || colors.info}`;
+      el.innerHTML = `<div class="text-xs font-bold">${title}</div><div class="text-xs text-slate-300 mt-0.5">${msg}</div>`;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 3000);
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function applyLanguage(lang) {
+      state.lang = lang;
+      document.getElementById('header-lang-btn').textContent = lang.toUpperCase();
+      const lb = document.getElementById('acc-lang-badge'); if (lb) lb.textContent = lang === 'th' ? '🇹🇭 ไทย' : '🇺🇸 English';
+      document.querySelectorAll('[data-i18n]').forEach(el => { if (I18N[lang][el.dataset.i18n]) el.textContent = I18N[lang][el.dataset.i18n]; });
+    }
+
+    function calcEquity() {
+      const timedLocked = state.timedOrders.reduce((s, o) => s + o.amount, 0);
+      return state.balanceUSD + timedLocked + state.phpInvested;
+    }
+
+    let authAnimId = null;
+    function startAuthCanvas() {
+      const canvas = document.getElementById('auth-bg-canvas'); if (!canvas) return;
+      const ctx = canvas.getContext('2d'); let w = canvas.width = window.innerWidth, h = canvas.height = window.innerHeight;
+      const bars = Array.from({ length: 36 }, (_, i) => ({ x: (w / 36) * i + 10, y: h * (0.35 + Math.sin(i * 0.4) * 0.18), h: 25 + Math.random() * 70, up: Math.random() > 0.42, speed: 0.25 + Math.random() * 0.4 }));
+      function draw() {
+        if (state.loggedIn) return;
+        ctx.clearRect(0, 0, w, h);
+        bars.forEach(b => {
+          b.y -= b.speed; if (b.y < -100) b.y = h + 60;
+          ctx.strokeStyle = b.up ? 'rgba(14, 203, 129, 0.25)' : 'rgba(246, 70, 93, 0.22)';
+          ctx.fillStyle = b.up ? 'rgba(14, 203, 129, 0.14)' : 'rgba(246, 70, 93, 0.12)';
+          ctx.beginPath(); ctx.moveTo(b.x + 6, b.y - 14); ctx.lineTo(b.x + 6, b.y + b.h + 14); ctx.stroke();
+          ctx.fillRect(b.x, b.y, 12, b.h);
+        });
+        authAnimId = requestAnimationFrame(draw);
+      }
+      if (authAnimId) cancelAnimationFrame(authAnimId);
+      draw();
+    }
+
+    function renderTicker(targetId) {
+      const el = document.getElementById(targetId); if (!el) return;
+      el.innerHTML = [...state.markets, ...state.markets].map(m => {
+        const up = m.change24h >= 0;
+        return `<div class="inline-flex items-center gap-2 px-5 border-r border-slate-800/70"><span class="w-4 h-4">${LOGOS[m.symbol] || ''}</span><span class="font-semibold text-white">${m.symbol}</span><span class="text-slate-300">${fmtNum(m.price, m.decimals)}</span><span class="${up ? 'text-[#0ecb81]' : 'text-[#f6465d]'}">${up ? '+' : ''}${m.change24h.toFixed(2)}%</span></div>`;
+      }).join('');
+    }
+
+    function renderHeaderStats() {
+      const equity = calcEquity();
+      document.getElementById('header-equity').textContent = fmtUSD(equity);
+      document.getElementById('home-equity').textContent = fmtUSD(equity);
+      const hpnl = document.getElementById('home-pnl-badge');
+      hpnl.textContent = `กำไร/ขาดทุนสะสม: ${state.totalProfit >= 0 ? '+' : ''}${fmtUSD(state.totalProfit)}`;
+      hpnl.className = `text-xs mt-1 tabular-nums ${state.totalProfit >= 0 ? 'text-[#0ecb81]' : 'text-[#f6465d]'}`;
+      document.getElementById('wallet-avail-usd').textContent = fmtUSD(state.balanceUSD);
+      document.getElementById('wallet-php-invested').textContent = fmtUSD(state.phpInvested);
+      const wp = document.getElementById('wallet-total-profit');
+      wp.textContent = `${state.totalProfit >= 0 ? '+' : ''}${fmtUSD(state.totalProfit)}`;
+      wp.className = `text-2xl font-bold tabular-nums ${state.totalProfit >= 0 ? 'text-[#0ecb81]' : 'text-[#f6465d]'}`;
+      const btcM = getMarket('BTC/USDT');
+      const wThb = document.getElementById('wallet-thb-total');
+      if (wThb) wThb.textContent = `≈ ฿${fmtNum(equity * 33.85, 2)}`;
+      const wUsdt = document.getElementById('wallet-usdt-hold');
+      if (wUsdt) wUsdt.textContent = fmtUSD(state.balanceUSD);
+      const wBtc = document.getElementById('wallet-btc-hold');
+      if (wBtc && btcM) wBtc.textContent = `${(state.balanceUSD / btcM.price).toFixed(4)} BTC`;
+      const wPhp = document.getElementById('wallet-php-hold');
+      if (wPhp) wPhp.textContent = fmtUSD(state.phpInvested);
+      saveState();
+    }
+
+    function renderSparkline(data, up) {
+      const w = 88, h = 30, padY = 4;
+      const min = Math.min(...data), max = Math.max(...data), range = max - min || 1;
+      const coords = data.map((v, i) => ({
+        x: (i / (data.length - 1)) * (w - 4),
+        y: (h - padY) - ((v - min) / range) * (h - padY * 2)
+      }));
+      let linePath = `M ${coords[0].x.toFixed(1)} ${coords[0].y.toFixed(1)}`;
+      for (let i = 0; i < coords.length - 1; i++) {
+        const p0 = coords[Math.max(i - 1, 0)], p1 = coords[i], p2 = coords[i + 1], p3 = coords[Math.min(i + 2, coords.length - 1)];
+        const cp1x = p1.x + (p2.x - p0.x) / 6, cp1y = p1.y + (p2.y - p0.y) / 6;
+        const cp2x = p2.x - (p3.x - p1.x) / 6, cp2y = p2.y - (p3.y - p1.y) / 6;
+        linePath += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+      }
+      const last = coords[coords.length - 1], firstY = coords[0].y.toFixed(1);
+      const areaPath = `${linePath} L ${last.x.toFixed(1)} ${h} L 0 ${h} Z`;
+      const col = up ? '#0ecb81' : '#f6465d';
+      const gid = 'sg' + Math.random().toString(36).slice(2, 8);
+      return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" class="mx-auto overflow-visible">
+        <defs>
+          <linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${col}" stop-opacity="0.34"/>
+            <stop offset="100%" stop-color="${col}" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <line x1="0" y1="${firstY}" x2="${w - 4}" y2="${firstY}" stroke="rgba(255,255,255,0.14)" stroke-width="0.9" stroke-dasharray="2,2" />
+        <path d="${areaPath}" fill="url(#${gid})" />
+        <path d="${linePath}" fill="none" stroke="${col}" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="4.5" fill="${col}" opacity="0.32"><animate attributeName="r" values="3;6.5;3" dur="1.8s" repeatCount="indefinite" /><animate attributeName="opacity" values="0.45;0.1;0.45" dur="1.8s" repeatCount="indefinite" /></circle>
+        <circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="2" fill="${col}" stroke="#0b0e11" stroke-width="0.8" />
+      </svg>`;
+    }
+
+    function renderHomeView() {
+      // 2 Featured Cards (BTC/USDT & ETH/USDT)
+      const feat = [getMarket('BTC/USDT'), getMarket('ETH/USDT')];
+      document.getElementById('home-featured-cards').innerHTML = feat.map(m => {
+        const up = m.change24h >= 0;
+        return `<div onclick="selectSymbol('${m.symbol}')" class="p-3.5 rounded-2xl app-surface-3d hover:border-[#0ecb81]/30 cursor-pointer tactile">
+          <div class="flex items-center gap-1.5 mb-2">
+            <span class="w-5 h-5">${LOGOS[m.symbol] || ''}</span>
+            <span class="text-xs font-bold text-white">${m.symbol}</span>
+          </div>
+          <div class="flex items-end justify-between gap-2">
+            <div class="tabular-nums">
+              <div class="text-sm font-bold text-white">${fmtUSD(m.price, m.decimals)}</div>
+              <div class="text-[11px] font-semibold ${up ? 'text-[#0ecb81]' : 'text-[#f6465d]'}">${up ? '↗ ' : '↘ '}${m.change24h.toFixed(2)}%</div>
+            </div>
+            <div class="flex-shrink-0">${renderSparkline(m.spark, up)}</div>
+          </div>
+        </div>`;
+      }).join('');
+
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = state.markets.filter(m => {
+        const matchCat = state.activeCategory === 'ALL'
+          || (state.activeCategory === 'Forex' ? (m.category === 'Forex' || m.category === 'Commodities') : m.category === state.activeCategory);
+        const matchQ = !q || m.symbol.toLowerCase().includes(q) || m.name.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+      document.getElementById('markets-table-body').innerHTML = filtered.map(m => {
+        const up = m.change24h >= 0;
+        const flashCls = m.flash === 'up' ? 'flash-up' : (m.flash === 'down' ? 'flash-down' : '');
+        return `<tr data-symbol="${m.symbol}" class="hover:bg-[#14181f] transition cursor-pointer">
+          <td class="py-3 pr-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 flex-shrink-0">${LOGOS[m.symbol] || ''}</div>
+              <div>
+                <div class="font-bold text-white text-xs sm:text-sm">${m.symbol}</div>
+                <div class="text-[11px] text-slate-400">Vol: ${m.vol}</div>
+              </div>
+            </div>
+          </td>
+          <td class="py-3 px-2 text-center">${renderSparkline(m.spark, up)}</td>
+          <td class="py-3 pl-2 text-right tabular-nums rounded ${flashCls}">
+            <div class="text-sm font-bold text-white">${fmtNum(m.price, m.decimals)}</div>
+            <div class="text-[11px] font-semibold ${up ? 'text-[#0ecb81]' : 'text-[#f6465d]'}">${up ? '↗ +' : '↘ '}${m.change24h.toFixed(2)}%</div>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderTradeHeader() {
+      const m = getMarket(state.activeSymbol), up = m.change24h >= 0;
+      document.getElementById('trade-asset-logo').innerHTML = LOGOS[m.symbol] || '';
+      document.getElementById('trade-asset-symbol').textContent = m.symbol;
+      document.getElementById('trade-asset-name').textContent = m.name;
+      document.getElementById('trade-fav-btn').textContent = m.fav ? '★' : '☆';
+      document.getElementById('trade-fav-btn').className = `text-xl pr-1 ${m.fav ? 'text-amber-400' : 'text-slate-400'}`;
+      const pEl = document.getElementById('trade-live-price');
+      pEl.textContent = fmtNum(m.price, m.decimals);
+      pEl.className = `text-2xl sm:text-3xl font-bold tabular-nums tracking-tight ${up ? 'text-[#0ecb81]' : 'text-[#f6465d]'}`;
+      document.getElementById('trade-live-thb').textContent = `฿${(m.price * 34.5).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      const cEl = document.getElementById('trade-live-change');
+      cEl.textContent = `${up ? '+' : ''}${m.change24h.toFixed(2)}%`;
+      cEl.className = `font-semibold ${up ? 'text-[#0ecb81]' : 'text-[#f6465d]'}`;
+      document.getElementById('trade-24h-high').textContent = fmtNum(m.high, m.decimals);
+      document.getElementById('trade-24h-low').textContent = fmtNum(m.low, m.decimals);
+      document.getElementById('trade-24h-vol').textContent = m.vol;
+    }
+
+    function renderCandlestickChart() {
+      const canvas = document.getElementById('candlestick-canvas');
+      if (!canvas || state.activeNav !== 'trade') return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr; canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr);
+      const W = rect.width, H = rect.height, padR = 68, padB = 24, padT = 22, chartW = W - padR, chartH = H - padB - padT;
+      const candles = state.candles[state.activeSymbol] || [];
+      if (!candles.length) return;
+      const m = getMarket(state.activeSymbol);
+
+      let minP = Infinity, maxP = -Infinity, maxV = 1;
+      candles.forEach(c => { if (c.l < minP) minP = c.l; if (c.h > maxP) maxP = c.h; if (c.v > maxV) maxV = c.v; });
+      const padRange = (maxP - minP) * 0.14 || 1; minP -= padRange; maxP += padRange;
+      const yOf = p => padT + ((maxP - p) / (maxP - minP)) * chartH;
+
+      // Subtle TradingView-style horizontal & vertical grid
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)'; ctx.lineWidth = 1;
+      ctx.fillStyle = '#707a8a'; ctx.font = '10px monospace';
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + (chartH / 4) * i, pVal = maxP - ((maxP - minP) / 4) * i;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(chartW, y); ctx.stroke();
+        ctx.fillText(pVal.toFixed(m.decimals), chartW + 6, y + 3);
+      }
+
+      const stepX = chartW / candles.length, bodyW = Math.max(3, stepX * 0.62);
+      for (let i = 8; i < candles.length; i += 14) {
+        const gx = i * stepX + stepX / 2;
+        ctx.beginPath(); ctx.moveTo(gx, padT); ctx.lineTo(gx, padT + chartH); ctx.stroke();
+        const tStr = new Date(candles[i].t).toTimeString().slice(0, 5);
+        ctx.fillStyle = '#707a8a';
+        ctx.fillText(tStr, gx - 14, H - 6);
+      }
+
+      // Volume Histogram at bottom (18% height)
+      candles.forEach((c, i) => {
+        const up = c.c >= c.o, cx = i * stepX + stepX / 2;
+        const vh = (c.v / maxV) * (chartH * 0.18);
+        ctx.fillStyle = up ? 'rgba(14, 203, 129, 0.18)' : 'rgba(246, 70, 93, 0.18)';
+        ctx.fillRect(cx - bodyW / 2, padT + chartH - vh, bodyW, vh);
+      });
+
+      if (state.chartType === 'CANDLE') {
+        candles.forEach((c, i) => {
+          const up = c.c >= c.o, color = up ? '#0ecb81' : '#f6465d', cx = i * stepX + stepX / 2;
+          ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.25;
+          ctx.beginPath(); ctx.moveTo(cx, yOf(c.h)); ctx.lineTo(cx, yOf(c.l)); ctx.stroke();
+          const topY = yOf(Math.max(c.o, c.c)), botY = yOf(Math.min(c.o, c.c));
+          ctx.fillRect(cx - bodyW / 2, topY, bodyW, Math.max(1.8, botY - topY));
+        });
+      } else {
+        ctx.strokeStyle = '#0ecb81'; ctx.lineWidth = 2; ctx.beginPath();
+        candles.forEach((c, i) => {
+          const cx = i * stepX + stepX / 2, cy = yOf(c.c);
+          if (i === 0) ctx.moveTo(cx, cy); else ctx.lineTo(cx, cy);
+        });
+        ctx.stroke();
+      }
+
+      // MA(7) Cyan & MA(25) Amber Overlays
+      const drawMA = (period, col) => {
+        ctx.strokeStyle = col; ctx.lineWidth = 1.35; ctx.beginPath();
+        candles.forEach((c, i) => {
+          const start = Math.max(0, i - period + 1);
+          const avg = candles.slice(start, i + 1).reduce((s, x) => s + x.c, 0) / (i - start + 1);
+          const cx = i * stepX + stepX / 2, cy = yOf(avg);
+          if (i === 0) ctx.moveTo(cx, cy); else ctx.lineTo(cx, cy);
+        });
+        ctx.stroke();
+      };
+      drawMA(7, '#38bdf8');
+      drawMA(25, '#f59e0b');
+
+      // Active Timed Order Entry Line
+      state.timedOrders.filter(o => o.symbol === state.activeSymbol).forEach(o => {
+        const ey = yOf(o.entryPrice);
+        if (ey >= padT && ey <= padT + chartH) {
+          ctx.setLineDash([2, 2]); ctx.strokeStyle = o.dir === 'UP' ? '#0ecb81' : '#f6465d';
+          ctx.beginPath(); ctx.moveTo(0, ey); ctx.lineTo(chartW, ey); ctx.stroke(); ctx.setLineDash([]);
+          ctx.fillStyle = o.dir === 'UP' ? '#0ecb81' : '#f6465d'; ctx.fillRect(6, ey - 16, 112, 14);
+          ctx.fillStyle = '#0b0e11'; ctx.font = 'bold 9px sans-serif';
+          ctx.fillText(`${o.dir === 'UP' ? 'CALL' : 'PUT'} ${o.remaining}s @ ${o.entryPrice.toFixed(m.decimals)}`, 10, ey - 6);
+        }
+      });
+
+      // Current Price Line + Pill
+      const last = candles[candles.length - 1], ly = yOf(last.c), lineCol = last.c >= last.o ? '#0ecb81' : '#f6465d';
+      ctx.setLineDash([2, 2]); ctx.strokeStyle = lineCol;
+      ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(chartW, ly); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = lineCol;
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(chartW + 2, ly - 10, padR - 4, 20, 4) : ctx.fillRect(chartW + 2, ly - 10, padR - 4, 20); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px monospace'; ctx.fillText(last.c.toFixed(m.decimals), chartW + 6, ly + 3.5);
+
+      // Top-left Live OHLCV + MA Legend HUD
+      const hi = state.hoverCandleIdx >= 0 && state.hoverCandleIdx < candles.length ? state.hoverCandleIdx : candles.length - 1;
+      const hc = candles[hi];
+      if (state.hoverCandleIdx >= 0) {
+        const hx = hi * stepX + stepX / 2, hy = yOf(hc.c);
+        ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(234, 236, 239, 0.35)';
+        ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, padT + chartH); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, hy); ctx.lineTo(chartW, hy); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.fillStyle = '#848e9c'; ctx.font = '10px monospace';
+      ctx.fillText(`O:${hc.o.toFixed(m.decimals)}  H:${hc.h.toFixed(m.decimals)}  L:${hc.l.toFixed(m.decimals)}  C:${hc.c.toFixed(m.decimals)}  Vol:${hc.v}`, 8, 13);
+      ctx.fillStyle = '#38bdf8'; ctx.fillText('MA(7)', chartW - 85, 13);
+      ctx.fillStyle = '#f59e0b'; ctx.fillText('MA(25)', chartW - 44, 13);
+    }
+
+    function renderTradeSubpanel() {
+      document.getElementById('count-history').textContent = state.history.length;
+      const body = document.getElementById('trade-subpanel-body');
+      const m = getMarket(state.activeSymbol);
+      if (state.activePTab === 'square') {
+        const up = m.change24h >= 0;
+        const buyPct = Math.min(78, Math.max(24, Math.round(52 + m.change24h * 4)));
+        const sellPct = 100 - buyPct;
+        body.innerHTML = `
+          <div class="space-y-3 py-1">
+            <div class="flex items-center justify-between text-[11px] tabular-nums">
+              <span class="text-[#0ecb81] font-bold">แรงซื้อ ${buyPct}%</span>
+              <span class="text-slate-400 font-medium">${m.symbol} • แนวโน้ม ${up ? 'ขาขึ้น' : 'ขาลง'}</span>
+              <span class="text-[#f6465d] font-bold">แรงขาย ${sellPct}%</span>
+            </div>
+            <div class="h-1.5 w-full rounded-full bg-[#f6465d]/70 overflow-hidden flex">
+              <div class="h-full bg-[#0ecb81] transition-all duration-300" style="width:${buyPct}%"></div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-xs tabular-nums">
+              <div class="app-well rounded-xl p-2.5">
+                <div class="text-[10px] text-slate-400">สูงสุด 24 ชม.</div>
+                <div class="font-bold text-white mt-0.5">${fmtNum(m.high, m.decimals)}</div>
+              </div>
+              <div class="app-well rounded-xl p-2.5">
+                <div class="text-[10px] text-slate-400">ต่ำสุด 24 ชม.</div>
+                <div class="font-bold text-white mt-0.5">${fmtNum(m.low, m.decimals)}</div>
+              </div>
+              <div class="app-well rounded-xl p-2.5">
+                <div class="text-[10px] text-slate-400">ปริมาณ 24 ชม.</div>
+                <div class="font-bold text-[#0ecb81] mt-0.5">${m.vol}</div>
+              </div>
+            </div>
+          </div>`;
+      } else {
+        body.innerHTML = state.history.length ? state.history.map(h => `<div class="flex justify-between items-center py-2 border-b border-white/[0.05] text-xs tabular-nums">
+          <div>
+            <div class="font-bold text-white">${h.symbol} <span class="text-[11px] font-medium text-slate-400">• ${h.side}</span></div>
+            <div class="text-[10px] text-slate-500">${h.time} • Exec: ${h.price ? fmtNum(h.price, m.decimals) : 'Market'}</div>
+          </div>
+          <span class="font-bold ${h.pnl >= 0 ? 'text-[#0ecb81]' : 'text-[#f6465d]'}">${h.pnl >= 0 ? '+' : ''}${fmtUSD(h.pnl)}</span>
+        </div>`).join('') : `<div class="py-5 text-center text-xs text-slate-500">ยังไม่มีประวัติการซื้อขาย</div>`;
+      }
+    }
+
+    function renderActiveCountdowns() {
+      const box = document.getElementById('active-countdown-box');
+      if (!state.timedOrders.length) { box.classList.add('hidden'); return; }
+      box.classList.remove('hidden');
+      box.innerHTML = state.timedOrders.map(o => {
+        const m = getMarket(o.symbol);
+        const winning = (o.dir === 'UP' && m.price >= o.entryPrice) || (o.dir === 'DOWN' && m.price <= o.entryPrice);
+        const pct = Math.max(0, (o.remaining / o.duration) * 100);
+        return `<div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2">
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${o.dir === 'UP' ? 'bg-[#0ecb81]/20 text-[#0ecb81]' : 'bg-[#f6465d]/20 text-[#f6465d]'}">${o.dir === 'UP' ? 'CALL' : 'PUT'}</span>
+              <span class="font-bold text-white">${o.symbol}</span>
+              <span class="text-slate-400">เข้า ${fmtNum(o.entryPrice, m.decimals)}</span>
+            </div>
+            <span class="font-bold text-base tabular-nums text-[#0ecb81]">${o.remaining} วิ</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"><div class="h-full ${winning ? 'bg-[#0ecb81]' : 'bg-[#f6465d]'} transition-all duration-500" style="width:${pct}%"></div></div>
+          <div class="flex justify-between text-[11px] tabular-nums">
+            <span class="text-slate-400">ลงทุน ${fmtUSD(o.amount)} (+${o.profitPct}%)</span>
+            <span class="font-semibold ${winning ? 'text-[#0ecb81]' : 'text-[#f6465d]'}">${winning ? 'กำลังกำไร +$' + (o.amount * o.profitPct / 100).toFixed(2) : 'ต่ำกว่าเป้า'}</span>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function openTimedSheet(dir) {
+      state.sheetDir = dir;
+      const m = getMarket(state.activeSymbol);
+      document.getElementById('sheet-symbol').textContent = m.symbol;
+      document.getElementById('sheet-avail').textContent = fmtUSD(state.balanceUSD);
+      const badge = document.getElementById('sheet-dir-badge');
+      const btn = document.getElementById('confirm-timed-order-btn');
+      if (dir === 'UP') {
+        badge.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-[#0ecb81]/20 text-[#0ecb81]';
+        badge.textContent = 'ซื้อขึ้น / CALL';
+        btn.className = 'w-full py-3 rounded-xl bg-[#0ecb81] hover:bg-[#14e092] text-[#0b0e11] font-bold text-sm transition';
+      } else {
+        badge.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-[#f6465d]/20 text-[#f6465d]';
+        badge.textContent = 'ซื้อลง / PUT';
+        btn.className = 'w-full py-3 rounded-xl bg-[#f6465d] hover:bg-[#ff5b70] text-white font-bold text-sm transition';
+      }
+      updateTimedSummary();
+      document.getElementById('timed-order-modal').classList.remove('hidden');
+    }
+
+    function updateTimedSummary() {
+      const amt = Math.max(0, parseFloat(document.getElementById('timed-amount-input').value) || 0);
+      document.getElementById('timed-summary-sec').textContent = `${state.timedDuration} วินาที`;
+      document.getElementById('timed-summary-rate').textContent = `+${state.timedProfitPct}%`;
+      document.getElementById('timed-summary-payout').textContent = fmtUSD(amt * (1 + state.timedProfitPct / 100));
+    }
+
+    function renderWalletView() {
+      const sel = document.getElementById('wbank-select');
+      sel.innerHTML = state.bankAccounts.map(b => `<option value="${b.id}">${b.bank} — ${b.number} (${b.owner})</option>`).join('');
+      const amt = parseFloat(document.getElementById('wbank-amount').value) || 0;
+      document.getElementById('wbank-thb-est').textContent = `ยอดสุทธิ: ฿${(amt * 0.995 * 34.5).toLocaleString('en-US', { minimumFractionDigits: 2 })} (ค่าธรรมเนียม 0.5%)`;
+    }
+
+    function renderAccountView() {
+      document.getElementById('acc-name').textContent = state.user.name;
+      document.getElementById('acc-email').textContent = `${state.user.email} • UID: 84920174`;
+      document.getElementById('acc-avatar').textContent = state.user.name.charAt(0).toUpperCase();
+      const st = document.getElementById('acc-bank-status');
+      if (state.bankAccounts.length) {
+        st.textContent = `${state.bankAccounts.length} บัญชี`;
+        st.className = 'text-[11px] font-medium text-[#0ecb81]';
+      } else {
+        st.textContent = 'ไม่ได้ระบุธนาคาร';
+        st.className = 'text-[11px] font-medium text-[#f6465d]';
+      }
+      document.getElementById('bank-accounts-list').innerHTML = state.bankAccounts.length ? state.bankAccounts.map(b => `<div class="flex items-center justify-between p-3 rounded-xl bg-[#0b0e11] border border-slate-800"><div><div class="text-xs font-bold text-white">${b.bank}</div><div class="text-xs text-[#0ecb81] font-mono">${b.number} • ${b.owner}</div></div><button type="button" onclick="removeBank(${b.id})" class="text-xs text-[#f6465d] hover:underline">ลบ</button></div>`).join('') : `<div class="text-xs text-slate-500 text-center py-2">ยังไม่มีบัญชีธนาคาร</div>`;
+      document.getElementById('account-tx-list').innerHTML = `<table class="w-full text-left text-xs"><thead><tr class="text-slate-400 border-b border-slate-800"><th class="pb-2">เวลา</th><th class="pb-2">รายการ</th><th class="pb-2 text-right">จำนวน</th></tr></thead><tbody class="divide-y divide-slate-800/60 tabular-nums">${state.transactions.map(tx => `<tr><td class="py-2 text-slate-400">${tx.time}</td><td class="py-2 font-semibold text-white">${tx.type} <span class="text-slate-400 font-normal">(${tx.detail})</span></td><td class="py-2 text-right font-bold ${tx.amount >= 0 ? 'text-[#0ecb81]' : 'text-[#f6465d]'}">${tx.amount >= 0 ? '+' : ''}${fmtUSD(tx.amount)}</td></tr>`).join('')}</tbody></table>`;
+    }
+
+    function openBankModal() { renderAccountView(); document.getElementById('bank-modal').classList.remove('hidden'); }
+    function openTxModal() { renderAccountView(); document.getElementById('tx-modal').classList.remove('hidden'); }
+    function escapeHtmlChat(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    function renderSupportChat() {
+      const box = document.getElementById('support-chat-box');
+      if (!box) return;
+      const msgs = state.supportMessages || [];
+      box.innerHTML = '<div class="text-center text-[10px] text-slate-400 py-1">วันนี้ • เข้ารหัสการสนทนา • เชื่อมต่อหลังบ้านอัตโนมัติ</div>' + msgs.map(m => {
+        const im = m.img || m.image || '';
+        if (m.sender === 'user') {
+          if (im) return `<div class="flex justify-end"><div class="rounded-2xl overflow-hidden max-w-[72%] border border-slate-200 shadow-sm bg-white"><img src="${im}" alt="ภาพที่ส่ง" class="max-h-48 w-auto object-contain" /></div></div>`;
+          return `<div class="flex justify-end"><div class="bg-[#0084ff] text-white px-3.5 py-2.5 rounded-2xl rounded-br-sm max-w-[80%] leading-relaxed shadow-sm">${escapeHtmlChat(m.text)}</div></div>`;
+        }
+        if (im) return `<div class="flex items-end gap-2"><div class="w-7 h-7 rounded-full bg-[#0084ff] text-white font-bold text-[10px] flex items-center justify-center flex-shrink-0">AX</div><div class="rounded-2xl overflow-hidden max-w-[72%] border border-slate-200 shadow-sm bg-white"><img src="${im}" alt="ภาพจากแอดมิน" class="max-h-48 w-auto object-contain" /></div></div>`;
+        return `<div class="flex items-end gap-2"><div class="w-7 h-7 rounded-full bg-[#0084ff] text-white font-bold text-[10px] flex items-center justify-center flex-shrink-0">AX</div><div class="bg-[#f0f2f5] text-slate-900 px-3.5 py-2.5 rounded-2xl rounded-bl-sm max-w-[80%] leading-relaxed">${escapeHtmlChat(m.text)}</div></div>`;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+    function openSupportModal(ch) {
+      document.getElementById('support-modal-title').textContent = ch && ch !== 'Live Chat' ? `ฝ่ายบริการลูกค้า (${ch})` : 'ฝ่ายบริการลูกค้า ApexX';
+      renderSupportChat();
+      document.getElementById('support-modal').classList.remove('hidden');
+    }
+
+    document.getElementById('redeem-coupon-btn').addEventListener('click', () => {
+      const code = document.getElementById('coupon-input').value.trim().toUpperCase();
+      if (!code) return;
+      state.balanceUSD += 1000;
+      state.transactions.unshift({ time: new Date().toTimeString().slice(0, 8), type: 'โบนัสคูปอง', detail: code, amount: 1000, status: 'สำเร็จ' });
+      document.getElementById('coupon-input').value = '';
+      closeModal('coupon-modal'); renderHeaderStats();
+      showToast('แลกคูปองสำเร็จ!', `รับโบนัส $1,000.00 จากโค้ด ${code}`, 'success');
+    });
+
+    function switchNav(nav) {
+      state.activeNav = nav;
+      ['home', 'trade', 'wallet', 'account'].forEach(v => document.getElementById(`${v}-view`).classList.toggle('hidden', v !== nav));
+      document.querySelectorAll('.mnav-btn').forEach(b => {
+        const active = b.dataset.nav === nav;
+        b.className = `mnav-btn flex flex-col items-center gap-0.5 py-1 text-[11px] font-semibold tactile ${active ? 'text-[#0ecb81]' : 'text-slate-400'}`;
+        b.querySelector('span').className = `px-3.5 py-1 rounded-full transition-all ${active ? 'bg-[#0ecb81]/15 border border-[#0ecb81]/30 shadow-[0_0_12px_rgba(14,203,129,0.2)]' : ''}`;
+      });
+      if (nav === 'home') renderHomeView();
+      if (nav === 'trade') { renderTradeHeader(); renderTradeSubpanel(); requestAnimationFrame(renderCandlestickChart); }
+      if (nav === 'wallet') renderWalletView();
+      if (nav === 'account') renderAccountView();
+    }
+
+    function openWalletTab(tab) {
+      switchNav('wallet'); state.activeWTab = tab;
+      document.querySelectorAll('.wtab-btn').forEach(b => {
+        const active = b.dataset.wtab === tab;
+        b.className = `wtab-btn py-3.5 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 border-b-2 ${active ? 'text-[#0ecb81] border-[#0ecb81]' : 'text-slate-400 hover:text-white border-transparent'}`;
+      });
+      ['deposit-crypto', 'withdraw-bank', 'withdraw-crypto'].forEach(id => document.getElementById(`wpanel-${id}`).classList.toggle('hidden', id !== tab));
+    }
+
+    function selectSymbol(sym) { state.activeSymbol = sym; document.getElementById('asset-dropdown').classList.add('hidden'); switchNav('trade'); }
+    function removeBank(id) { state.bankAccounts = state.bankAccounts.filter(b => b.id !== id); renderAccountView(); }
+
+    function renderPhpActiveList() {
+      const el = document.getElementById('php-active-list');
+      el.innerHTML = state.phpFunds.length ? state.phpFunds.map(f => `<div class="flex justify-between text-xs p-2.5 rounded-lg bg-[#0b0e11] border border-slate-800"><span class="text-white">${f.name}</span><span class="text-[#0ecb81] font-semibold">${fmtUSD(f.amt)} (+${f.yieldPct}%)</span></div>`).join('') : `<div class="text-xs text-slate-500 text-center">ยังไม่มีรายการลงทุนกองทุน PHP</div>`;
+    }
+
+    function investPhpFund(name, amt, yieldPct) {
+      if (amt > state.balanceUSD) { showToast('ยอดเงินไม่เพียงพอ', 'กรุณาเติมเงินก่อนลงทุน', 'error'); return; }
+      state.balanceUSD -= amt; state.phpInvested += amt; state.phpFunds.unshift({ name, amt, yieldPct });
+      state.transactions.unshift({ time: new Date().toTimeString().slice(0, 8), type: 'ลงทุนกองทุน PHP', detail: `${name} (+${yieldPct}%)`, amount: -amt, status: 'กำลังทำงาน' });
+      renderPhpActiveList(); renderHeaderStats(); showToast('ลงทุนกองทุน PHP สำเร็จ', `${name} ${fmtUSD(amt)}`, 'success');
+    }
+
+    function sendQuickSupport(txt) { document.getElementById('support-msg-input').value = txt; document.getElementById('send-support-btn').click(); }
+
+    let tickInterval = null;
+    function startLiveSimulation() {
+      if (tickInterval) clearInterval(tickInterval);
+      tickInterval = setInterval(() => {
+        state.tickCount += 1;
+        state.markets.forEach(m => {
+          const deltaPct = (Math.random() - 0.495) * 0.0022, oldP = m.price;
+          m.price = Number(Math.max(0.0001, m.price * (1 + deltaPct)).toFixed(m.decimals));
+          m.change24h = Number((m.change24h + deltaPct * 100).toFixed(2));
+          if (m.price > m.high) m.high = m.price; if (m.price < m.low) m.low = m.price;
+          if (state.alerts && state.alerts.length) {
+            for (let ai = state.alerts.length - 1; ai >= 0; ai--) {
+              const al = state.alerts[ai];
+              if (al.symbol === m.symbol && m.price >= al.target) {
+                state.alerts.splice(ai, 1);
+                showToast('ถึงราคาแจ้งเตือนแล้ว!', `${m.symbol} แตะ ${fmtNum(m.price, m.decimals)}`, 'success');
+              }
+            }
+          }
+          m.flash = m.price > oldP ? 'up' : (m.price < oldP ? 'down' : '');
+          m.spark.shift(); m.spark.push(m.price);
+          const arr = state.candles[m.symbol];
+          if (arr && arr.length) {
+            if (state.tickCount % 15 === 0) { arr.shift(); arr.push({ t: Date.now(), o: m.price, h: m.price, l: m.price, c: m.price, v: 60 }); }
+            else { const last = arr[arr.length - 1]; last.c = m.price; if (m.price > last.h) last.h = m.price; if (m.price < last.l) last.l = m.price; }
+          }
+        });
+
+        for (let i = state.timedOrders.length - 1; i >= 0; i--) {
+          const o = state.timedOrders[i]; o.remaining -= 1;
+          if (o.remaining <= 0) {
+            state.timedOrders.splice(i, 1);
+            const m = getMarket(o.symbol);
+            const won = (o.dir === 'UP' && m.price >= o.entryPrice) || (o.dir === 'DOWN' && m.price <= o.entryPrice);
+            const profit = won ? (o.amount * o.profitPct / 100) : -o.amount;
+            if (won) state.balanceUSD += (o.amount + profit);
+            state.totalProfit += profit;
+            state.history.unshift({ time: new Date().toTimeString().slice(0, 8), symbol: o.symbol, side: `${o.dir === 'UP' ? 'CALL' : 'PUT'} (${o.duration}วิ +${o.profitPct}%)`, pnl: profit });
+            showToast(won ? 'ชนะออเดอร์! รับกำไรทันที' : 'หมดเวลาออเดอร์', `${o.symbol}: ${won ? '+' + fmtUSD(profit) : fmtUSD(profit)}`, won ? 'success' : 'error');
+          }
+        }
+
+        renderHeaderStats();
+        if (!state.loggedIn) renderTicker('auth-ticker');
+        else if (state.activeNav === 'home') renderHomeView();
+        else if (state.activeNav === 'trade') { renderTradeHeader(); renderCandlestickChart(); renderActiveCountdowns(); renderTradeSubpanel(); }
+      }, 1000);
+    }
+
+    async function syncFromServer() {
+      try {
+        if (!location.protocol.startsWith('http')) return;
+        const res = await fetch('/api/state?uid=84920174');
+        if (!res.ok) return;
+        const d = await res.json();
+        if (d.ok && d.user) {
+          const prevBal = state.balanceUSD;
+          const prevLastId = (state.supportMessages && state.supportMessages.length) ? state.supportMessages[state.supportMessages.length - 1].id : 0;
+          state.balanceUSD = Number(d.user.balanceUSD || 0);
+          state.phpInvested = Number(d.user.phpInvested || 0);
+          state.totalProfit = Number(d.user.totalProfit || 0);
+          if (Array.isArray(d.user.transactions)) state.transactions = d.user.transactions;
+          if (Array.isArray(d.user.history)) state.history = d.user.history;
+          if (Array.isArray(d.supportMessages) && d.supportMessages.length) {
+            state.supportMessages = d.supportMessages.map(m => ({ ...m, img: m.image || m.img || '' }));
+          }
+          saveState();
+          if (state.loggedIn) {
+            renderHeaderStats();
+            renderWalletView();
+            renderAccountView();
+            if (typeof renderSupportChat === 'function') renderSupportChat();
+            if (state.balanceUSD > prevBal) showToast('ยอดเงินเข้าแล้ว!', `ยอดคงเหลือปัจจุบัน ${fmtUSD(state.balanceUSD)}`, 'success');
+            const last = (state.supportMessages && state.supportMessages.length) ? state.supportMessages[state.supportMessages.length - 1] : null;
+            if (last && last.id > prevLastId && last.sender === 'agent') showToast('ข้อความใหม่จากฝ่ายบริการ', last.text || 'เจ้าหน้าที่ส่งรูปภาพถึงคุณ', 'info');
+          }
+        }
+      } catch (e) {}
+    }
+    async function postApi(url, body) {
+      try {
+        if (!location.protocol.startsWith('http')) return;
+        await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      } catch (e) {}
+    }
+    const STORAGE_KEY = 'apexx_trade_state_v1';
+    function saveState() {
+      try {
+        const payload = {
+          loggedIn: state.loggedIn, user: state.user, balanceUSD: state.balanceUSD,
+          phpInvested: state.phpInvested, totalProfit: state.totalProfit,
+          phpPlans: state.phpPlans, history: state.history.slice(0, 50),
+          bankAccounts: state.bankAccounts, transactions: state.transactions.slice(0, 50),
+          favorites: state.favorites, lang: state.lang,
+          security: { twoFactor: state.security.twoFactor, pinEnabled: state.security.pinEnabled, pinCode: state.security.pinCode, antiPhishing: state.security.antiPhishing }
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (e) {}
+    }
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        if (typeof d.loggedIn === 'boolean') state.loggedIn = d.loggedIn;
+        if (d.user && d.user.email) state.user = d.user;
+        if (typeof d.balanceUSD === 'number') state.balanceUSD = d.balanceUSD;
+        if (typeof d.phpInvested === 'number') state.phpInvested = d.phpInvested;
+        if (typeof d.totalProfit === 'number') state.totalProfit = d.totalProfit;
+        if (Array.isArray(d.phpPlans)) state.phpPlans = d.phpPlans;
+        if (Array.isArray(d.history)) state.history = d.history;
+        if (Array.isArray(d.bankAccounts)) state.bankAccounts = d.bankAccounts;
+        if (Array.isArray(d.transactions)) state.transactions = d.transactions;
+        if (Array.isArray(d.favorites)) state.favorites = d.favorites;
+        if (d.lang) state.lang = d.lang;
+        if (d.security) Object.assign(state.security, d.security);
+      } catch (e) {}
+    }
+    async function fetchLiveCryptoPrices() {
+      try {
+        const res = await fetch('https://api.binance.com/api/v3/ticker/24hr?symbols=%5B%22BTCUSDT%22,%22ETHUSDT%22,%22SOLUSDT%22%5D');
+        if (!res.ok) return;
+        const data = await res.json();
+        const map = { BTCUSDT: 'BTC/USDT', ETHUSDT: 'ETH/USDT', SOLUSDT: 'SOL/USDT' };
+        data.forEach(item => {
+          const m = getMarket(map[item.symbol]);
+          if (!m) return;
+          const liveP = parseFloat(item.lastPrice);
+          if (liveP > 0) {
+            m.price = Number(liveP.toFixed(m.decimals));
+            m.change24h = Number(parseFloat(item.priceChangePercent).toFixed(2));
+            m.high = Number(parseFloat(item.highPrice).toFixed(m.decimals));
+            m.low = Number(parseFloat(item.lowPrice).toFixed(m.decimals));
+            const arr = state.candles[m.symbol];
+            if (arr && arr.length) { const last = arr[arr.length - 1]; last.c = m.price; if (m.price > last.h) last.h = m.price; if (m.price < last.l) last.l = m.price; }
+          }
+        });
+        if (state.loggedIn) {
+          if (state.activeNav === 'home') renderHomeView();
+          if (state.activeNav === 'trade') { renderTradeHeader(); renderCandlestickChart(); }
+        }
+      } catch (e) {}
+    }
+
+    function enterApp(name, email, silent = false) {
+      state.loggedIn = true; state.user = { name: name || (email && email.split('@')[0]) || 'Trader', email: email || 'trader@apexx.io' };
+      saveState();
+      document.getElementById('auth-view').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      switchNav('home'); renderHeaderStats();
+      if (!silent) showToast('เข้าสู่ระบบสำเร็จ', `ยินดีต้อนรับคุณ ${state.user.name}`, 'info');
+    }
+
+    document.getElementById('tab-login').addEventListener('click', () => { document.getElementById('tab-login').className = 'py-2.5 text-sm font-semibold rounded-lg bg-[#1c222b] text-white shadow'; document.getElementById('tab-register').className = 'py-2.5 text-sm font-semibold rounded-lg text-slate-400'; document.getElementById('register-name-wrap').classList.add('hidden'); });
+    document.getElementById('tab-register').addEventListener('click', () => { document.getElementById('tab-register').className = 'py-2.5 text-sm font-semibold rounded-lg bg-[#1c222b] text-white shadow'; document.getElementById('tab-login').className = 'py-2.5 text-sm font-semibold rounded-lg text-slate-400'; document.getElementById('register-name-wrap').classList.remove('hidden'); });
+    document.getElementById('toggle-pw').addEventListener('click', () => { const pw = document.getElementById('auth-password'); pw.type = pw.type === 'password' ? 'text' : 'password'; });
+    document.getElementById('auth-form').addEventListener('submit', e => { e.preventDefault(); enterApp(document.getElementById('auth-name').value.trim(), document.getElementById('auth-email').value.trim()); });
+    document.getElementById('demo-login-btn').addEventListener('click', () => enterApp('Somchai Trader', 'somchai@apexx.io'));
+    document.getElementById('logout-btn').addEventListener('click', () => { state.loggedIn = false; saveState(); document.getElementById('app-shell').classList.add('hidden'); document.getElementById('auth-view').classList.remove('hidden'); startAuthCanvas(); });
+
+    document.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => switchNav(b.dataset.nav)));
+    document.getElementById('header-lang-btn').addEventListener('click', () => applyLanguage(state.lang === 'th' ? 'en' : 'th'));
+    
+
+    document.getElementById('btn-php-fund').addEventListener('click', () => { renderPhpActiveList(); document.getElementById('php-fund-modal').classList.remove('hidden'); });
+    document.getElementById('btn-trade-history').addEventListener('click', () => {
+      document.getElementById('history-modal-body').innerHTML = state.history.length ? state.history.map(h => `<div class="flex justify-between py-2 border-b border-slate-800 text-xs"><span>${h.time} • <b>${h.symbol}</b> (${h.side})</span><span class="font-bold ${h.pnl >= 0 ? 'text-[#0ecb81]' : 'text-[#f6465d]'}">${h.pnl >= 0 ? '+' : ''}${fmtUSD(h.pnl)}</span></div>`).join('') : `<div class="py-8 text-center text-sm text-slate-400">ยังไม่มีประวัติการซื้อขาย</div>`;
+      document.getElementById('history-modal').classList.remove('hidden');
+    });
+    document.getElementById('btn-home-support').addEventListener('click', () => openSupportModal('Live Chat'));
+
+    document.getElementById('category-filters').addEventListener('click', e => {
+      const btn = e.target.closest('.cat-btn'); if (!btn) return;
+      state.activeCategory = btn.dataset.cat;
+      document.querySelectorAll('.cat-btn').forEach(b => { b.className = `cat-btn ${b.dataset.cat === state.activeCategory ? 'text-[#0ecb81]' : 'text-slate-400 hover:text-white'}`; });
+      renderHomeView();
+    });
+    document.getElementById('market-search').addEventListener('input', e => { state.searchQuery = e.target.value; renderHomeView(); });
+    document.getElementById('markets-table-body').addEventListener('click', e => { const row = e.target.closest('tr[data-symbol]'); if (row) selectSymbol(row.dataset.symbol); });
+
+    document.getElementById('asset-switcher-btn').addEventListener('click', () => {
+      const dd = document.getElementById('asset-dropdown'); dd.classList.toggle('hidden');
+      document.getElementById('asset-dropdown-list').innerHTML = state.markets.map(m => `<button type="button" onclick="selectSymbol('${m.symbol}')" class="w-full px-3.5 py-2.5 flex items-center justify-between hover:bg-[#1c222b] text-left"><div class="flex items-center gap-2.5"><span class="w-6 h-6">${LOGOS[m.symbol]}</span><div><div class="text-xs font-bold text-white">${m.symbol}</div><div class="text-[10px] text-slate-400">${m.name}</div></div></div><span class="text-xs font-semibold text-white tabular-nums">${fmtNum(m.price, m.decimals)}</span></button>`).join('');
+    });
+    document.getElementById('trade-fav-btn').addEventListener('click', () => { const m = getMarket(state.activeSymbol); m.fav = !m.fav; renderTradeHeader(); });
+    document.getElementById('timeframe-btns').addEventListener('click', e => {
+      const btn = e.target.closest('.tf-btn'); if (!btn) return;
+      state.timeframe = btn.dataset.tf;
+      document.querySelectorAll('.tf-btn').forEach(b => b.className = `tf-btn px-1.5 py-0.5 font-medium ${b.dataset.tf === state.timeframe ? 'font-bold text-[#0ecb81]' : 'text-slate-400 hover:text-white'}`);
+      const m = getMarket(state.activeSymbol); state.candles[state.activeSymbol] = generateCandles(m.price, 55, m.decimals, state.timeframe); renderCandlestickChart();
+    });
+    document.getElementById('chart-type-candle').addEventListener('click', () => { state.chartType = 'CANDLE'; document.getElementById('chart-type-candle').className = 'text-[#0ecb81]'; document.getElementById('chart-type-line').className = 'text-slate-400 hover:text-white'; renderCandlestickChart(); });
+    document.getElementById('chart-type-line').addEventListener('click', () => { state.chartType = 'LINE'; document.getElementById('chart-type-line').className = 'text-[#0ecb81]'; document.getElementById('chart-type-candle').className = 'text-slate-400 hover:text-white'; renderCandlestickChart(); });
+
+    document.querySelectorAll('.ptab-btn').forEach(b => b.addEventListener('click', () => {
+      state.activePTab = b.dataset.ptab;
+      document.querySelectorAll('.ptab-btn').forEach(x => x.className = `ptab-btn ${x.dataset.ptab === state.activePTab ? 'text-[#0ecb81]' : 'text-slate-400 hover:text-white'}`);
+      renderTradeSubpanel();
+    }));
+
+    document.getElementById('btn-call-green').addEventListener('click', () => openTimedSheet('UP'));
+    document.getElementById('btn-put-red').addEventListener('click', () => openTimedSheet('DOWN'));
+    state.alerts = state.alerts || [];
+    document.getElementById('btn-price-alert').addEventListener('click', () => {
+      const m = getMarket(state.activeSymbol);
+      const target = Number((m.price * 1.002).toFixed(m.decimals));
+      state.alerts.push({ symbol: m.symbol, target, dir: 'ABOVE' });
+      showToast('ตั้งแจ้งเตือนราคาแล้ว', `แจ้งเตือนเมื่อ ${m.symbol} แตะ ${fmtNum(target, m.decimals)}`, 'info');
+    });
+
+    document.getElementById('timed-duration-btns').addEventListener('click', e => {
+      const btn = e.target.closest('.dur-btn'); if (!btn) return;
+      state.timedDuration = parseInt(btn.dataset.sec, 10); state.timedProfitPct = parseInt(btn.dataset.profit, 10);
+      document.querySelectorAll('.dur-btn').forEach(b => { const active = parseInt(b.dataset.sec, 10) === state.timedDuration; b.className = `dur-btn p-2 rounded-xl border text-center ${active ? 'border-[#0ecb81] bg-[#0ecb81]/15' : 'border-slate-700 bg-[#0b0e11]'}`; });
+      updateTimedSummary();
+    });
+    document.getElementById('timed-amount-input').addEventListener('input', updateTimedSummary);
+    document.querySelectorAll('.tamt-btn').forEach(b => b.addEventListener('click', () => { document.getElementById('timed-amount-input').value = b.dataset.tamt; updateTimedSummary(); }));
+    document.getElementById('confirm-timed-order-btn').addEventListener('click', () => {
+      const m = getMarket(state.activeSymbol), amt = parseFloat(document.getElementById('timed-amount-input').value) || 0;
+      if (amt < 10 || amt > state.balanceUSD) { showToast('ยอดเงินไม่เพียงพอ', 'กรุณาทักฝ่ายบริการลูกค้าและส่ง UID: 84920174 เพื่อเติมเงิน', 'error'); openSupportModal('Live Chat'); return; }
+      state.balanceUSD -= amt;
+      state.timedOrders.unshift({ id: Date.now(), symbol: m.symbol, dir: state.sheetDir, duration: state.timedDuration, remaining: state.timedDuration, profitPct: state.timedProfitPct, amount: amt, entryPrice: m.price });
+      closeModal('timed-order-modal'); renderHeaderStats(); renderActiveCountdowns(); renderCandlestickChart();
+      showToast('เปิดออเดอร์นับถอยหลังแล้ว', `${state.sheetDir === 'UP' ? 'CALL' : 'PUT'} ${m.symbol} (${state.timedDuration} วิ • +${state.timedProfitPct}%)`, 'info');
+    });
+
+    document.querySelectorAll('.wtab-btn').forEach(b => b.addEventListener('click', () => openWalletTab(b.dataset.wtab)));
+    function renderDepositQR(addr, coin) {
+      const box = document.getElementById('dep-qr-box');
+      const badge = document.getElementById('dep-qr-badge');
+      if (badge && coin) badge.textContent = coin;
+      if (!box) return;
+      try {
+        if (typeof qrcode === 'function') {
+          const qr = qrcode(0, 'M');
+          qr.addData(addr);
+          qr.make();
+          box.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2 });
+          const svg = box.querySelector('svg');
+          if (svg) { svg.setAttribute('class', 'w-32 h-32'); svg.removeAttribute('width'); svg.removeAttribute('height'); }
+          return;
+        }
+      } catch (e) {}
+      box.innerHTML = `<div class="w-32 h-32 flex items-center justify-center text-[11px] text-slate-700 font-mono text-center break-all p-2">${addr}</div>`;
+    }
+    document.getElementById('dep-coin-select').addEventListener('change', e => { const info = DEPOSIT_ADDRS[e.target.value]; if (info) { document.getElementById('dep-address-box').value = info.addr; document.getElementById('dep-network-note').textContent = info.note; renderDepositQR(info.addr, e.target.value); } });
+    document.getElementById('copy-dep-addr').addEventListener('click', () => { const box = document.getElementById('dep-address-box'); box.select(); try { document.execCommand('copy'); } catch (e) {} showToast('คัดลอกที่อยู่กระเป๋าแล้ว', box.value, 'info'); });
+    document.getElementById('btn-sim-crypto-deposit').addEventListener('click', () => {
+      const amt = parseFloat(document.getElementById('dep-sim-amount').value) || 0, coin = document.getElementById('dep-coin-select').value;
+      if (amt < 50) { showToast('ยอดฝากขั้นต่ำ $50', 'กรุณาระบุจำนวนตั้งแต่ $50 ขึ้นไป', 'error'); return; }
+      state.transactions.unshift({ time: new Date().toTimeString().slice(0, 8), type: 'ฝากเหรียญ', detail: `${coin} • UID: 84920174`, amount: amt, status: 'รอดำเนินการ' }); postApi('/api/deposit-request', { uid: '84920174', amount: amt, coin });
+      saveState(); renderAccountView();
+      openSupportModal('Live Chat');
+      sendQuickSupport(`แจ้งเติมเงิน ${fmtUSD(amt)} (${coin}) | UID: 84920174`);
+      showToast('ส่งคำขอเติมเงินแล้ว', 'กรุณาส่งสลิปในแชทฝ่ายบริการเพื่ออนุมัติยอด', 'info');
+    });
+    document.getElementById('wbank-amount').addEventListener('input', renderWalletView);
+    function executePendingWithdraw() {
+      const pw = state.security.pendingWithdraw; if (!pw) return;
+      state.balanceUSD -= pw.amt;
+      state.transactions.unshift({ time: new Date().toTimeString().slice(0, 8), type: pw.type, detail: pw.detail, amount: -pw.amt, status: pw.status });
+      renderHeaderStats();
+      showToast(pw.toastTitle, pw.toastSub, 'success');
+      state.security.pendingWithdraw = null;
+      closeModal('withdraw-verify-modal');
+    }
+    function openWithdrawVerify(pw) {
+      if (!state.security.pinEnabled && !state.security.twoFactor) { state.security.pendingWithdraw = pw; executePendingWithdraw(); return; }
+      state.security.pendingWithdraw = pw;
+      document.getElementById('wverify-summary').innerHTML = `<div>รายการ: <b class="text-white">${pw.type}</b></div><div>ปลายทาง: <span class="text-slate-200">${pw.detail}</span></div><div>จำนวนเงิน: <b class="text-[#0ecb81]">${fmtUSD(pw.amt)}</b></div>`;
+      document.getElementById('wverify-pin-input').value = '';
+      document.getElementById('withdraw-verify-modal').classList.remove('hidden');
+    }
+    document.getElementById('btn-submit-wbank').addEventListener('click', () => {
+      const amt = parseFloat(document.getElementById('wbank-amount').value) || 0;
+      if (!state.bankAccounts.length || amt < 10 || amt > state.balanceUSD) { showToast('ไม่สามารถถอนได้', 'ตรวจสอบบัญชีหรือยอดเงิน', 'error'); return; }
+      const bankTxt = document.getElementById('wbank-select').selectedOptions[0]?.textContent || 'บัญชีธนาคาร';
+      openWithdrawVerify({ type: 'ถอนเงินไปธนาคาร', detail: bankTxt, amt, status: 'กำลังโอน', toastTitle: 'ส่งคำขอถอนเงินแล้ว', toastSub: `${fmtUSD(amt)} → ${bankTxt}` });
+    });
+    document.getElementById('btn-submit-wcrypto').addEventListener('click', () => {
+      const amt = parseFloat(document.getElementById('wcrypto-amount').value) || 0, addr = document.getElementById('wcrypto-addr').value.trim(), coin = document.getElementById('wcrypto-coin').value;
+      if (!addr || amt < 10 || amt > state.balanceUSD) { showToast('ข้อมูลไม่ถูกต้อง', 'กรุณาตรวจสอบที่อยู่และยอดเงิน', 'error'); return; }
+      openWithdrawVerify({ type: 'ถอนเงินดิจิทัล', detail: coin, amt, status: 'สำเร็จ', toastTitle: 'ถอนเงินดิจิทัลสำเร็จ', toastSub: `${fmtUSD(amt)} (${coin})` });
+    });
+    document.getElementById('wverify-confirm-btn').addEventListener('click', () => {
+      const val = document.getElementById('wverify-pin-input').value.trim();
+      if (val !== state.security.pinCode) { showToast('รหัส PIN ไม่ถูกต้อง', 'กรุณาลองใหม่อีกครั้ง', 'error'); return; }
+      executePendingWithdraw();
+    });
+    document.getElementById('wverify-bio-btn').addEventListener('click', () => { executePendingWithdraw(); });
+
+    function updateSecurityUI() {
+      const score = (state.security.twoFactor && state.security.pinEnabled) ? '100%' : (state.security.twoFactor || state.security.pinEnabled ? '70%' : '40%');
+      document.getElementById('acc-security-score').textContent = `ระดับความปลอดภัย: ${score === '100%' ? 'สูงสุด' : 'ปานกลาง'} (${score})`;
+      document.getElementById('acc-2fa-badge').textContent = state.security.twoFactor ? 'เปิดใช้งาน' : 'ปิดอยู่';
+      document.getElementById('toggle-2fa-btn').textContent = state.security.twoFactor ? 'เปิดอยู่' : 'ปิดอยู่';
+      document.getElementById('toggle-pin-btn').textContent = state.security.pinEnabled ? 'เปิดอยู่' : 'ปิดอยู่';
+    }
+    function refreshTotp() {
+      const code = String(Math.floor(100000 + ((Date.now() / 30000) | 0) * 7919 % 899999));
+      const el = document.getElementById('sec-totp-code'); if (el) el.textContent = code.slice(0, 3) + ' ' + code.slice(3);
+    }
+    function openSecurityModal() { refreshTotp(); updateSecurityUI(); document.getElementById('security-modal').classList.remove('hidden'); }
+    function openPinLock() { state.security.pinBuffer = ''; renderPinDots(); document.getElementById('pin-lock-overlay').classList.remove('hidden'); }
+    function renderPinDots() {
+      const dots = document.querySelectorAll('#pin-dots span');
+      dots.forEach((d, i) => { d.className = `w-3 h-3 rounded-full transition-all ${i < state.security.pinBuffer.length ? 'bg-[#0ecb81] scale-110 shadow-[0_0_8px_rgba(14,203,129,0.6)]' : 'bg-slate-700'}`; });
+    }
+    document.getElementById('btn-open-security').addEventListener('click', openSecurityModal);
+    document.getElementById('btn-acc-lock').addEventListener('click', openPinLock);
+    document.getElementById('lock-app-btn').addEventListener('click', openPinLock);
+    document.getElementById('toggle-2fa-btn').addEventListener('click', () => { state.security.twoFactor = !state.security.twoFactor; updateSecurityUI(); saveState(); showToast('อัปเดต 2FA แล้ว', state.security.twoFactor ? 'เปิดใช้งาน Google Authenticator' : 'ปิดการใช้งาน 2FA', 'info'); });
+    document.getElementById('toggle-pin-btn').addEventListener('click', () => { state.security.pinEnabled = !state.security.pinEnabled; updateSecurityUI(); saveState(); showToast('อัปเดต PIN Lock แล้ว', state.security.pinEnabled ? 'เปิดใช้งานรหัส PIN 6 หลัก' : 'ปิดรหัส PIN แล้ว', 'info'); });
+    document.getElementById('save-pin-btn').addEventListener('click', () => {
+      const p = document.getElementById('sec-new-pin').value.trim();
+      if (!/^\d{6}$/.test(p)) { showToast('รหัสไม่ถูกต้อง', 'กรุณากรอกตัวเลข 6 หลัก', 'error'); return; }
+      state.security.pinCode = p; document.getElementById('sec-new-pin').value = ''; saveState(); showToast('บันทึกรหัส PIN ใหม่แล้ว', 'พร้อมใช้งานสำหรับการถอนและล็อกหน้าจอ', 'success');
+    });
+    document.getElementById('save-antiphish-btn').addEventListener('click', () => {
+      const v = document.getElementById('sec-antiphish-input').value.trim().toUpperCase();
+      if (!v) return; state.security.antiPhishing = v; saveState(); showToast('บันทึกรหัส Anti-Phishing แล้ว', v, 'success');
+    });
+    document.querySelectorAll('.pin-key').forEach(btn => btn.addEventListener('click', () => {
+      if (state.security.pinBuffer.length >= 6) return;
+      state.security.pinBuffer += btn.dataset.pinKey; renderPinDots();
+      if (state.security.pinBuffer.length === 6) {
+        if (state.security.pinBuffer === state.security.pinCode) {
+          setTimeout(() => { document.getElementById('pin-lock-overlay').classList.add('hidden'); showToast('ปลดล็อกสำเร็จ', 'ยินดีต้อนรับกลับสู่ ApexX Trade', 'success'); }, 150);
+        } else {
+          setTimeout(() => { state.security.pinBuffer = ''; renderPinDots(); showToast('รหัส PIN ไม่ถูกต้อง', 'กรุณาลองใหม่อีกครั้ง', 'error'); }, 200);
+        }
+      }
+    }));
+    document.getElementById('pin-backspace').addEventListener('click', () => { state.security.pinBuffer = state.security.pinBuffer.slice(0, -1); renderPinDots(); });
+    document.getElementById('pin-bio-unlock').addEventListener('click', () => { document.getElementById('pin-lock-overlay').classList.add('hidden'); showToast('ปลดล็อกด้วย Biometric สำเร็จ', 'Face ID / Touch ID Verified', 'success'); });
+
+    document.getElementById('add-bank-btn').addEventListener('click', () => {
+      const bank = document.getElementById('new-bank-name').value, number = document.getElementById('new-bank-num').value.trim(), owner = document.getElementById('new-bank-owner').value.trim();
+      if (!number || !owner) return;
+      state.bankAccounts.push({ id: Date.now(), bank, number, owner });
+      document.getElementById('new-bank-num').value = ''; document.getElementById('new-bank-owner').value = '';
+      renderAccountView(); showToast('เพิ่มบัญชีธนาคารสำเร็จ', `${bank} ${number}`, 'success');
+    });
+    function pushSupportMessage(sender, text, img) {
+      state.supportMessages = state.supportMessages || [];
+      state.supportMessages.push({ id: Date.now(), sender, text: text || '', img: img || '', time: new Date().toTimeString().slice(0, 5) });
+      saveState();
+      renderSupportChat();
+      postApi('/api/support/message', { uid: '84920174', sender, text: text || '', image: img || null });
+    }
+    document.getElementById('send-support-btn').addEventListener('click', () => {
+      const inp = document.getElementById('support-msg-input'), msg = inp.value.trim(); if (!msg) return;
+      inp.value = '';
+      pushSupportMessage('user', msg, '');
+      showToast('ส่งข้อความถึงหลังบ้านแล้ว', 'ข้อความถูกส่งไปยังเซิร์ฟเวอร์เรียบร้อย', 'info');
+    });
+    document.getElementById('support-msg-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); document.getElementById('send-support-btn').click(); }
+    });
+    document.getElementById('support-img-btn').addEventListener('click', () => document.getElementById('support-img-input').click());
+    document.getElementById('support-img-input').addEventListener('change', e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        pushSupportMessage('user', '', ev.target.result);
+        showToast('ส่งรูปภาพถึงหลังบ้านแล้ว', 'เจ้าหน้าที่สามารถดูรูปภาพในระบบหลังบ้านได้ทันที', 'info');
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+
+    
+    const candleCanvas = document.getElementById('candlestick-canvas');
+    function updateCandleHover(clientX) {
+      const rect = candleCanvas.getBoundingClientRect(), x = clientX - rect.left, chartW = rect.width - 68, candles = state.candles[state.activeSymbol] || [];
+      if (x >= 0 && x <= chartW && candles.length) { state.hoverCandleIdx = Math.min(candles.length - 1, Math.max(0, Math.floor((x / chartW) * candles.length))); renderCandlestickChart(); }
+    }
+    candleCanvas.addEventListener('mousemove', e => updateCandleHover(e.clientX));
+    candleCanvas.addEventListener('mouseleave', () => { state.hoverCandleIdx = -1; renderCandlestickChart(); });
+    candleCanvas.addEventListener('touchstart', e => { if (e.touches[0]) updateCandleHover(e.touches[0].clientX); }, { passive: true });
+    candleCanvas.addEventListener('touchmove', e => { if (e.touches[0]) updateCandleHover(e.touches[0].clientX); }, { passive: true });
+    candleCanvas.addEventListener('touchend', () => { state.hoverCandleIdx = -1; renderCandlestickChart(); });
+    
+    window.addEventListener('resize', () => { if (!state.loggedIn) startAuthCanvas(); else if (state.activeNav === 'trade') renderCandlestickChart(); });
+    document.getElementById('reset-local-data-btn').addEventListener('click', () => {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      state.balanceUSD = 0; state.phpInvested = 0; state.totalProfit = 0;
+      state.phpPlans = []; state.history = []; state.transactions = [];
+      saveState(); renderHeaderStats(); renderAccountView(); closeModal('security-modal');
+      showToast('รีเซ็ตข้อมูลสำเร็จ', 'ยอดเงินกลับสู่ค่าเริ่มต้น $0.00', 'info');
+    });
+
+    loadState();
+    initMarkets();
+    renderTicker('auth-ticker');
+    document.getElementById('auth-logo-pills').innerHTML = state.markets.map(m => `<div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#14181f] border border-slate-800 text-xs"><span class="w-4 h-4">${LOGOS[m.symbol]}</span><span class="font-semibold text-slate-200">${m.symbol}</span></div>`).join('');
+    startAuthCanvas();
+    startLiveSimulation();
+    fetchLiveCryptoPrices();
+    setInterval(fetchLiveCryptoPrices, 10000); syncFromServer(); setInterval(syncFromServer, 3000);
+    if (state.loggedIn) enterApp(state.user.name, state.user.email, true);
+    renderDepositQR(DEPOSIT_ADDRS['USDT-TRC20'].addr, 'USDT-TRC20');
+    window.addEventListener('load', () => { if (window.lucide) window.lucide.createIcons(); renderDepositQR(document.getElementById('dep-address-box').value, document.getElementById('dep-coin-select').value); });
+  </script>
+</body>
+</html>

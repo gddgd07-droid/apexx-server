@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ApexX Admin — ระบบจัดการหลังบ้าน</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body {
+      margin: 0;
+      background-color: #0b0e11;
+      color: #eaecef;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Thai', sans-serif;
+    }
+    .app-surface-3d {
+      background: linear-gradient(180deg, rgba(27, 33, 44, 0.92) 0%, rgba(18, 22, 30, 0.98) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 24px -8px rgba(0, 0, 0, 0.7);
+    }
+    .app-well {
+      background: #090c10;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65);
+    }
+    .btn-3d-green {
+      background: linear-gradient(180deg, #17e094 0%, #0ecb81 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 8px 20px -6px rgba(14, 203, 129, 0.5);
+    }
+    .tactile { transition: transform 0.12s ease; }
+    .tactile:active { transform: scale(0.97); }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="min-h-screen bg-[#0b0e11] text-[#eaecef]">
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-[#0e1218]/90 backdrop-blur-xl border-b border-white/[0.06] px-4 py-3">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl btn-3d-green flex items-center justify-center text-[#0b0e11] font-black text-xs">AX</div>
+        <div>
+          <div class="text-sm font-bold text-white leading-tight">ApexX Admin Console</div>
+          <div class="text-[11px] text-[#0ecb81]">ระบบจัดการหลังบ้าน</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" id="btn-sync-storage" class="px-3 py-1.5 rounded-xl bg-[#181d26] hover:bg-[#222936] border border-white/[0.08] text-xs font-semibold text-white flex items-center gap-1.5 tactile">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-[#0ecb81]"></i>
+          <span>ซิงค์ข้อมูลล่าสุด</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-5 space-y-5">
+    <!-- KPI Overview Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="app-surface-3d rounded-2xl p-4">
+        <div class="text-xs text-slate-400">ยอดเงินในระบบ (User Balance)</div>
+        <div id="kpi-balance" class="text-xl font-bold text-white mt-1 tabular-nums">$100,000.00</div>
+      </div>
+      <div class="app-surface-3d rounded-2xl p-4">
+        <div class="text-xs text-slate-400">กองทุน PHP ที่ลงทุน</div>
+        <div id="kpi-php" class="text-xl font-bold text-indigo-400 mt-1 tabular-nums">$0.00</div>
+      </div>
+      <div class="app-surface-3d rounded-2xl p-4">
+        <div class="text-xs text-slate-400">จำนวนออเดอร์ทั้งหมด</div>
+        <div id="kpi-orders" class="text-xl font-bold text-[#0ecb81] mt-1 tabular-nums">0</div>
+      </div>
+      <div class="app-surface-3d rounded-2xl p-4">
+        <div class="text-xs text-slate-400">รายการรออนุมัติ (Pending)</div>
+        <div id="kpi-pending" class="text-xl font-bold text-amber-400 mt-1 tabular-nums">0</div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <div class="flex flex-wrap gap-2 border-b border-white/[0.06] pb-3">
+      <button type="button" data-tab="tx" class="atab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-[#0ecb81]/15 text-[#0ecb81] border border-[#0ecb81]/30 tactile">อนุมัติฝาก-ถอน</button>
+      <button type="button" data-tab="users" class="atab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#181d26] text-slate-300 border border-white/[0.06] tactile">บัญชีผู้ใช้ &amp; ยอดเงิน</button>
+      <button type="button" data-tab="orders" class="atab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#181d26] text-slate-300 border border-white/[0.06] tactile">ประวัติการเทรด</button>
+      <button type="button" data-tab="chat" class="atab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#181d26] text-slate-300 border border-white/[0.06] tactile flex items-center gap-1.5"><span>แชทลูกค้า</span><span id="admin-chat-count" class="px-1.5 py-0.5 rounded-full bg-[#0ecb81]/20 text-[#0ecb81] text-[10px] font-bold">0</span></button>
+      <button type="button" data-tab="settings" class="atab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#181d26] text-slate-300 border border-white/[0.06] tactile">ตั้งค่าระบบ &amp; ช่องทางติดต่อ</button>
+    </div>
+
+    <!-- Tab 1: Transactions Approval -->
+    <section id="tab-tx" class="app-surface-3d rounded-2xl p-4 sm:p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-bold text-white">รายการฝาก-ถอนเงิน</h2>
+          <p class="text-xs text-slate-400">ตรวจสอบและอัปเดตสถานะธุรกรรม</p>
+        </div>
+      </div>
+      <div id="admin-tx-list" class="space-y-2.5"></div>
+    </section>
+
+    <!-- Tab 2: User Account & Balance Management -->
+    <section id="tab-users" class="hidden app-surface-3d rounded-2xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-bold text-white">ข้อมูลบัญชีสมาชิก &amp; เติมเงินตาม UID</h2>
+          <p id="admin-user-info" class="text-xs text-slate-400 mt-0.5">Trader • UID: 84920174</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="adj-uid" type="text" value="84920174" placeholder="UID สมาชิก" class="w-28 px-3 py-2 rounded-xl app-well text-xs font-mono text-[#0ecb81]" />
+          <input id="adj-amount" type="number" value="1000" min="1" class="w-28 px-3 py-2 rounded-xl app-well text-xs text-white tabular-nums" />
+          <button type="button" id="btn-add-bal" class="px-3 py-2 rounded-xl btn-3d-green text-[#0b0e11] text-xs font-bold tactile">+ เติมยอดตาม UID</button>
+          <button type="button" id="btn-sub-bal" class="px-3 py-2 rounded-xl bg-[#f6465d]/15 hover:bg-[#f6465d]/25 border border-[#f6465d]/30 text-[#f6465d] text-xs font-bold tactile">- หักยอด</button>
+        </div>
+      </div>
+      <div class="app-well rounded-xl p-3.5 space-y-2">
+        <div class="text-xs font-bold text-slate-300">บัญชีธนาคารที่ผูกไว้</div>
+        <div id="admin-banks-list" class="space-y-2 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Trade History -->
+    <section id="tab-orders" class="hidden app-surface-3d rounded-2xl p-4 sm:p-5 space-y-4">
+      <h2 class="text-sm font-bold text-white">ประวัติคำสั่งซื้อขายทั้งหมด</h2>
+      <div id="admin-orders-list" class="space-y-2"></div>
+    </section>
+
+    <!-- Tab 4: System Settings -->
+    <section id="tab-settings" class="hidden app-surface-3d rounded-2xl p-4 sm:p-5 space-y-4">
+      <h2 class="text-sm font-bold text-white">ตั้งค่าฝ่ายบริการลูกค้าและค่าธรรมเนียม</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">อีเมลติดต่อฝ่ายบริการ</label>
+          <input id="set-email" type="email" value="intha2114@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl app-well text-xs text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">LINE ID ฝ่ายบริการ</label>
+          <input id="set-line" type="text" value="mek_222" class="w-full px-3.5 py-2.5 rounded-xl app-well text-xs text-white" />
+        </div>
+      </div>
+      <div class="flex items-center justify-between pt-2">
+        <span class="text-xs text-slate-400">บันทึกการตั้งค่าลงเบราว์เซอร์ (ซิงค์เมื่อเปิดบนโดเมนเดียวกัน)</span>
+        <button type="button" id="btn-save-settings" class="px-4 py-2.5 rounded-xl btn-3d-green text-[#0b0e11] text-xs font-bold tactile">บันทึกการตั้งค่า</button>
+      </div>
+    </section>
+    <!-- Tab 5: Live Support Chat -->
+    <section id="tab-chat" class="hidden app-surface-3d rounded-2xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.06] pb-3">
+        <div>
+          <h2 class="text-sm font-bold text-white flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-[#0ecb81]"></span><span>แชทสดข้ามเครื่อง (UID: 84920174)</span></h2>
+          <p class="text-xs text-slate-400">ข้อความจากผู้เล่นจะขึ้นอัตโนมัติ และตอบกลับเข้าเครื่องผู้เล่นทันที</p>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="sendAdminQuickReply('รับทราบครับ กำลังตรวจสอบยอดให้สักครู่นะครับ')" class="px-2.5 py-1 rounded-lg bg-[#181d26] hover:bg-[#222936] border border-white/[0.08] text-[11px] text-slate-200 tactile">กำลังตรวจสอบ</button>
+          <button type="button" onclick="sendAdminQuickReply('เติมเงินเข้ากระเป๋าเรียบร้อยแล้วครับ สามารถเช็กยอดได้เลย')" class="px-2.5 py-1 rounded-lg bg-[#0ecb81]/15 hover:bg-[#0ecb81]/25 border border-[#0ecb81]/30 text-[11px] text-[#0ecb81] font-semibold tactile">แจ้งเติมเงินสำเร็จ</button>
+        </div>
+      </div>
+      <div id="admin-chat-box" class="h-80 overflow-y-auto p-3.5 rounded-xl app-well space-y-3 text-xs"></div>
+      <div class="flex items-center gap-2">
+        <input id="admin-chat-img-input" type="file" accept="image/*" class="hidden" />
+        <button type="button" id="admin-chat-img-btn" title="ส่งรูปภาพ" class="px-3 py-2.5 rounded-xl bg-[#181d26] hover:bg-[#222936] border border-white/[0.08] text-slate-200 text-xs font-semibold tactile"><i data-lucide="image" class="w-4 h-4"></i></button>
+        <input id="admin-chat-input" type="text" placeholder="พิมพ์ข้อความตอบกลับลูกค้า..." class="flex-1 px-3.5 py-2.5 rounded-xl app-well text-xs text-white placeholder-slate-500 focus:outline-none" />
+        <button type="button" id="admin-chat-send-btn" class="px-4 py-2.5 rounded-xl btn-3d-green text-[#0b0e11] text-xs font-bold tactile">ส่งข้อความ</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    async function syncAdminServer() {
+      try {
+        if (!location.protocol.startsWith('http')) return;
+        const res = await fetch('/api/admin/overview');
+        if (!res.ok) return;
+        const d = await res.json();
+        if (d.ok && d.users && d.users['84920174']) {
+          Object.assign(data, d.users['84920174']);
+          if (Array.isArray(d.supportMessages)) data.supportMessages = d.supportMessages;
+          renderAll();
+        }
+      } catch (e) {}
+    }
+    async function postAdminApi(url, body) {
+      try {
+        if (!location.protocol.startsWith('http')) return;
+        await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      } catch (e) {}
+    }
+    const STORAGE_KEY = 'apexx_trade_state_v1';
+    const ADMIN_CFG_KEY = 'apexx_admin_cfg_v1';
+    let data = {
+      user: { name: 'Trader', email: 'trader@apexx.io' },
+      balanceUSD: 0,
+      phpInvested: 0,
+      totalProfit: 0,
+      history: [],
+      bankAccounts: [
+        { id: 1, bank: 'กสิกรไทย (KBank)', number: '089-2-45120-8', owner: 'Somchai Trader' },
+        { id: 2, bank: 'ไทยพาณิชย์ (SCB)', number: '405-8-91204-3', owner: 'Somchai Trader' }
+      ],
+      transactions: [],
+      supportMessages: []
+    };
+
+    function fmtUSD(n) {
+      return '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function showToast(title, msg, type = 'success') {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const border = type === 'error' ? 'border-[#f6465d]/40' : 'border-[#0ecb81]/40';
+      el.className = `pointer-events-auto app-surface-3d ${border} rounded-xl p-3 text-xs shadow-xl`;
+      el.innerHTML = `<div class="font-bold text-white">${title}</div><div class="text-slate-400 mt-0.5">${msg}</div>`;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    function loadFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          Object.assign(data, parsed);
+        }
+        const cfgRaw = localStorage.getItem(ADMIN_CFG_KEY);
+        if (cfgRaw) {
+          const cfg = JSON.parse(cfgRaw);
+          if (cfg.email) document.getElementById('set-email').value = cfg.email;
+          if (cfg.line) document.getElementById('set-line').value = cfg.line;
+        }
+      } catch (e) {}
+    }
+
+    function saveToStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const existing = raw ? JSON.parse(raw) : {};
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...existing, ...data }));
+      } catch (e) {}
+    }
+
+    function renderAll() {
+      document.getElementById('kpi-balance').textContent = fmtUSD(data.balanceUSD);
+      document.getElementById('kpi-php').textContent = fmtUSD(data.phpInvested);
+      document.getElementById('kpi-orders').textContent = String((data.history || []).length);
+      const pendingCount = (data.transactions || []).filter(t => t.status === 'กำลังโอน' || t.status === 'รอดำเนินการ').length;
+      document.getElementById('kpi-pending').textContent = String(pendingCount);
+
+      document.getElementById('admin-user-info').textContent = `${data.user?.name || 'Trader'} • ${data.user?.email || 'trader@apexx.io'}`;
+
+      const txList = document.getElementById('admin-tx-list');
+      txList.innerHTML = (data.transactions || []).length ? data.transactions.map((tx, idx) => {
+        const isPending = tx.status === 'กำลังโอน' || tx.status === 'รอดำเนินการ';
+        return `<div class="app-well rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <div>
+            <div class="font-bold text-white">${tx.type} <span class="text-slate-400 font-normal">(${tx.detail})</span></div>
+            <div class="text-[11px] text-slate-400">${tx.time} • สถานะ: <span class="${isPending ? 'text-amber-400' : 'text-[#0ecb81]'} font-semibold">${tx.status}</span></div>
+          </div>
+          <div class="flex items-center gap-2 tabular-nums">
+            <span class="font-bold ${tx.amount >= 0 ? 'text-[#0ecb81]' : 'text-[#f6465d]'}">${tx.amount >= 0 ? '+' : ''}${fmtUSD(tx.amount)}</span>
+            ${isPending ? `<button type="button" onclick="updateTxStatus(${idx}, 'สำเร็จ')" class="px-2.5 py-1 rounded-lg btn-3d-green text-[#0b0e11] font-bold text-[11px]">อนุมัติ</button>
+            <button type="button" onclick="updateTxStatus(${idx}, 'ยกเลิก')" class="px-2.5 py-1 rounded-lg bg-[#f6465d]/15 text-[#f6465d] font-bold text-[11px]">ปฏิเสธ</button>` : ''}
+          </div>
+        </div>`;
+      }).join('') : `<div class="py-6 text-center text-xs text-slate-500">ไม่มีรายการธุรกรรม</div>`;
+
+      const bankList = document.getElementById('admin-banks-list');
+      bankList.innerHTML = (data.bankAccounts || []).length ? data.bankAccounts.map(b => `<div class="flex items-center justify-between py-2 border-b border-white/[0.05]">
+        <span><b class="text-white">${b.bank}</b> • ${b.owner}</span>
+        <span class="font-mono text-[#0ecb81]">${b.number}</span>
+      </div>`).join('') : `<div class="text-slate-500">ยังไม่มีบัญชีธนาคาร</div>`;
+
+      const orderList = document.getElementById('admin-orders-list');
+      orderList.innerHTML = (data.history || []).length ? data.history.map(h => `<div class="app-well rounded-xl p-3 flex items-center justify-between text-xs tabular-nums">
+        <div><b class="text-white">${h.symbol}</b> <span class="text-slate-400">${h.side} • ${h.time}</span></div>
+        <span class="font-bold ${h.pnl >= 0 ? 'text-[#0ecb81]' : 'text-[#f6465d]'}">${h.pnl >= 0 ? '+' : ''}${fmtUSD(h.pnl)}</span>
+      </div>`).join('') : `<div class="py-6 text-center text-xs text-slate-500">ยังไม่มีประวัติการเทรด</div>`;
+    }
+
+    function updateTxStatus(idx, status) {
+      const tx = data.transactions[idx];
+      if (!tx) return;
+      const wasPending = tx.status === 'กำลังโอน' || tx.status === 'รอดำเนินการ';
+      tx.status = status;
+      if (wasPending && status === 'สำเร็จ' && tx.amount > 0) {
+        data.balanceUSD += tx.amount;
+      }
+      if (status === 'ยกเลิก' && tx.amount < 0) {
+        data.balanceUSD += Math.abs(tx.amount);
+      }
+      saveToStorage();
+      postAdminApi('/api/admin/tx-status', { uid: '84920174', index: idx, status });
+      renderAll();
+      showToast('อัปเดตสถานะแล้ว', `${tx.type} → ${status}`);
+    }
+
+    document.querySelectorAll('.atab-btn').forEach(btn => btn.addEventListener('click', () => {
+      const target = btn.dataset.tab;
+      ['tx', 'users', 'orders', 'settings', 'chat'].forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== target));
+      document.querySelectorAll('.atab-btn').forEach(b => {
+        const active = b.dataset.tab === target;
+        b.className = `atab-btn px-3.5 py-2 rounded-xl text-xs font-bold tactile ${active ? 'bg-[#0ecb81]/15 text-[#0ecb81] border border-[#0ecb81]/30' : 'bg-[#181d26] text-slate-300 border border-white/[0.06]'}`;
+      });
+    }));
+
+    document.getElementById('btn-sync-storage').addEventListener('click', () => { loadFromStorage(); renderAll(); showToast('ซิงค์ข้อมูลเรียบร้อย', 'อัปเดตข้อมูลล่าสุดจากเบราว์เซอร์แล้ว'); });
+    document.getElementById('btn-add-bal').addEventListener('click', () => {
+      const amt = parseFloat(document.getElementById('adj-amount').value) || 0;
+      if (amt <= 0) return;
+      const uid = (document.getElementById('adj-uid').value || '84920174').trim();
+      data.balanceUSD += amt;
+      data.transactions.unshift({ time: new Date().toTimeString().slice(0, 8), type: 'เติมเงินผ่านหลังบ้าน', detail: `UID: ${uid}`, amount: amt, status: 'สำเร็จ' }); postAdminApi('/api/admin/topup', { uid, amount: amt });
+      saveToStorage(); renderAll(); showToast('เติมยอดสำเร็จ', `+${fmtUSD(amt)} → UID: ${uid}`);
+    });
+    document.getElementById('btn-sub-bal').addEventListener('click', () => {
+      const amt = parseFloat(document.getElementById('adj-amount').value) || 0;
+      if (amt <= 0 || amt > data.balanceUSD) { showToast('ยอดไม่เพียงพอ', 'ไม่สามารถหักเกินยอดคงเหลือได้', 'error'); return; }
+      data.balanceUSD -= amt;
+      data.transactions.unshift({ time: new Date().toTimeString().slice(0, 8), type: 'ปรับยอดโดยแอดมิน', detail: 'Debit Adjustment', amount: -amt, status: 'สำเร็จ' });
+      saveToStorage(); renderAll(); showToast('หักยอดสำเร็จ', `-${fmtUSD(amt)}`);
+    });
+    document.getElementById('btn-save-settings').addEventListener('click', () => {
+      try {
+        localStorage.setItem(ADMIN_CFG_KEY, JSON.stringify({
+          email: document.getElementById('set-email').value.trim(),
+          line: document.getElementById('set-line').value.trim()
+        }));
+      } catch (e) {}
+      showToast('บันทึกการตั้งค่าแล้ว', 'อัปเดตข้อมูลติดต่อฝ่ายบริการลูกค้าเรียบร้อย');
+    });
+
+    function escapeHtmlAdm(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    function renderAdminChat() {
+      const box = document.getElementById('admin-chat-box');
+      const badge = document.getElementById('admin-chat-count');
+      const msgs = data.supportMessages || [];
+      if (badge) badge.textContent = String(msgs.filter(m => m.sender === 'user').length);
+      if (!box) return;
+      box.innerHTML = msgs.length ? msgs.map(m => {
+        const im = m.img || m.image || '';
+        if (m.sender === 'agent') {
+          if (im) return `<div class="flex justify-end"><div class="rounded-2xl overflow-hidden max-w-[70%] border border-[#0ecb81]/30 bg-[#14181f]"><img src="${im}" alt="ภาพจากแอดมิน" class="max-h-48 w-auto object-contain" /></div></div>`;
+          return `<div class="flex justify-end"><div class="bg-[#0ecb81] text-[#0b0e11] font-semibold px-3.5 py-2 rounded-2xl rounded-br-sm max-w-[78%] leading-relaxed">${escapeHtmlAdm(m.text)} <span class="block text-[10px] opacity-70 mt-0.5 text-right">${m.time || ''}</span></div></div>`;
+        }
+        if (im) return `<div class="flex items-start gap-2"><div class="px-2 py-1 rounded-lg bg-[#181d26] text-[10px] font-bold text-slate-300">ลูกค้า</div><div class="rounded-2xl overflow-hidden max-w-[70%] border border-white/10 bg-[#14181f]"><img src="${im}" alt="ภาพจากลูกค้า" class="max-h-48 w-auto object-contain" /></div></div>`;
+        return `<div class="flex items-start gap-2"><div class="px-2 py-1 rounded-lg bg-[#181d26] text-[10px] font-bold text-slate-300">ลูกค้า</div><div class="bg-[#1c222b] text-white px-3.5 py-2 rounded-2xl rounded-bl-sm max-w-[78%] leading-relaxed">${escapeHtmlAdm(m.text)} <span class="block text-[10px] text-slate-400 mt-0.5">${m.time || ''}</span></div></div>`;
+      }).join('') : '<div class="text-center text-slate-500 py-8">ยังไม่มีข้อความจากลูกค้า</div>';
+      box.scrollTop = box.scrollHeight;
+    }
+    function pushAdminChat(text, img) {
+      data.supportMessages = data.supportMessages || [];
+      data.supportMessages.push({ id: Date.now(), sender: 'agent', text: text || '', img: img || '', time: new Date().toTimeString().slice(0, 5) });
+      saveToStorage();
+      renderAdminChat();
+      postAdminApi('/api/support/message', { uid: '84920174', sender: 'agent', text: text || '', image: img || null });
+    }
+    function sendAdminQuickReply(txt) { pushAdminChat(txt, ''); showToast('ส่งข้อความตอบกลับแล้ว', txt); }
+    document.getElementById('admin-chat-send-btn').addEventListener('click', () => {
+      const inp = document.getElementById('admin-chat-input');
+      const txt = inp.value.trim(); if (!txt) return;
+      inp.value = ''; pushAdminChat(txt, '');
+      showToast('ส่งข้อความตอบกลับแล้ว', 'ข้อความถูกส่งไปยังเครื่องผู้เล่นทันที');
+    });
+    document.getElementById('admin-chat-input').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); document.getElementById('admin-chat-send-btn').click(); } });
+    document.getElementById('admin-chat-img-btn').addEventListener('click', () => document.getElementById('admin-chat-img-input').click());
+    document.getElementById('admin-chat-img-input').addEventListener('change', e => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => { pushAdminChat('', ev.target.result); showToast('ส่งรูปภาพถึงลูกค้าแล้ว', 'รูปภาพถูกส่งไปยังแอปเทรด'); };
+      r.readAsDataURL(f); e.target.value = '';
+    });
+    const _origRenderAll = renderAll;
+    renderAll = function() { _origRenderAll(); renderAdminChat(); };
+    loadFromStorage();
+    renderAll();
+    syncAdminServer();
+    setInterval(syncAdminServer, 3000);
+    window.addEventListener('load', () => { if (window.lucide) window.lucide.createIcons(); });
+  </script>
+</body>
+</html>
